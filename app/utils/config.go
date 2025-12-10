@@ -1,0 +1,102 @@
+package utils
+
+import (
+	"os"
+	"strconv"
+)
+
+// Config holds all application configuration
+type Config struct {
+	// Server
+	Port string
+	Env  string // development, staging, production
+
+	// Database
+	DBHost     string
+	DBPort     string
+	DBUser     string
+	DBPassword string
+	DBName     string
+	DBSSLMode  string
+
+	// SMPP Configuration
+	SMPPHost        string
+	SMPPPort        int
+	SMPPSystemID    string
+	SMPPPassword    string
+	SMPPSystemType  string
+	SMPPBindMode    string // transmitter, receiver, transceiver
+	SMPPEnquireLink int    // seconds between enquire_link
+	SMPPPoolSize    int    // number of connections in pool
+	SMPPRateLimit   int    // messages per second
+	SMPPSourceTON   int    // source address TON
+	SMPPSourceNPI   int    // source address NPI
+	SMPPDestTON     int    // destination address TON
+	SMPPDestNPI     int    // destination address NPI
+
+	// Kafka Configuration
+	KafkaBrokers  []string
+	KafkaTopicSMS string
+	KafkaTopicDLR string
+}
+
+// AppConfig is the global configuration instance
+var AppConfig *Config
+
+// LoadConfig loads configuration from environment variables
+func LoadConfig() *Config {
+	config := &Config{
+		// Server
+		Port: getEnv("PORT", "8080"),
+		Env:  getEnv("ENV", "development"),
+
+		// Database
+		DBHost:     getEnv("POSTGRES_HOST", "localhost"),
+		DBPort:     getEnv("DB_PORT", "5432"),
+		DBUser:     getEnv("POSTGRES_USER", "postgres"),
+		DBPassword: getEnv("POSTGRES_PASSWORD", ""),
+		DBName:     getEnv("POSTGRES_DATABASE", "cheche_sms"),
+		DBSSLMode:  getEnv("DB_SSL_MODE", "disable"),
+
+		// SMPP
+		SMPPHost:        getEnv("SMPP_HOST", ""),
+		SMPPPort:        getEnvInt("SMPP_PORT", 2775),
+		SMPPSystemID:    getEnv("SMPP_SYSTEM_ID", ""),
+		SMPPPassword:    getEnv("SMPP_PASSWORD", ""),
+		SMPPSystemType:  getEnv("SMPP_SYSTEM_TYPE", ""),
+		SMPPBindMode:    getEnv("SMPP_BIND_MODE", "transceiver"),
+		SMPPEnquireLink: getEnvInt("SMPP_ENQUIRE_LINK", 30),
+		SMPPPoolSize:    getEnvInt("SMPP_POOL_SIZE", 5),
+		SMPPRateLimit:   getEnvInt("SMPP_RATE_LIMIT", 100),
+		SMPPSourceTON:   getEnvInt("SMPP_SOURCE_TON", 5), // alphanumeric
+		SMPPSourceNPI:   getEnvInt("SMPP_SOURCE_NPI", 0),
+		SMPPDestTON:     getEnvInt("SMPP_DEST_TON", 1), // international
+		SMPPDestNPI:     getEnvInt("SMPP_DEST_NPI", 1), // E.164
+
+		// Kafka
+		KafkaBrokers:  []string{getEnv("KAFKA_BROKERS", "localhost:9092")},
+		KafkaTopicSMS: getEnv("KAFKA_TOPIC_SMS", "sms-notifications"),
+		KafkaTopicDLR: getEnv("KAFKA_TOPIC_DLR", "sms-dlrs"),
+	}
+
+	AppConfig = config
+	return config
+}
+
+// getEnv gets an environment variable with a default fallback
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+// getEnvInt gets an environment variable as int with a default fallback
+func getEnvInt(key string, defaultValue int) int {
+	if value := os.Getenv(key); value != "" {
+		if intVal, err := strconv.Atoi(value); err == nil {
+			return intVal
+		}
+	}
+	return defaultValue
+}

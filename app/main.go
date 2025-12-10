@@ -1,9 +1,12 @@
 package main
 
 import (
+	"cheche-sms-api/modules/smpp"
 	"cheche-sms-api/utils"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -15,10 +18,37 @@ func main() {
 		log.Println("No .env file found")
 	}
 
+	// Load Config
+	cfg := utils.LoadConfig()
+
 	// Initialize Database
 	utils.InitDB()
-
 	defer utils.CloseDB()
+
+	// Initialize Kafka
+	utils.InitKafka()
+	defer utils.CloseKafka()
+
+	// Initialize SMPP Service
+	smppService := smpp.NewSMPPService(cfg)
+	// Set the DLR handler to queue messages to Kafka
+	smppService.SetDLRHandler(smppService.ProducerDLRHandler)
+	
+	if err := smppService.Connect(); err != nil {
+		// Log error but don't exit - allows app to start even if SMPP is down (will retry)
+		log.Printf("Failed to initially connect SMPP (will retry): %v", err)
+	}
+	defer smppService.Disconnect()
+
+	// Initialize Workers
+	workerPool := smpp.NewWorkerPool(smppService, cfg, cfg.SMPPPoolSize)
+	workerPool.Start()
+	defer workerPool.Stop()
+
+	// Initialize DLR Workers with the Consumer handler
+	dlrWorkerPool := smpp.NewDLRWorkerPool(cfg, smppService.ConsumerDLRHandler)
+	dlrWorkerPool.Start(cfg.SMPPPoolSize)
+	defer dlrWorkerPool.Stop()
 
 	// Initialize Gin
 	r := gin.Default()
@@ -27,13 +57,25 @@ func main() {
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{
 			"message": "pong",
+			"smpp_status": smppService.GetPoolStats(),
 		})
 	})
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	// Graceful shutdown handling
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
-	r.Run(":" + port)
+	go func() {
+		port := os.Getenv("PORT")
+		if port == "" {
+			port = "8080"
+		}
+		if err := r.Run(":" + port); err != nil {
+			log.Fatalf("Server failed to start: %v", err)
+		}
+	}()
+
+	<-quit
+	log.Println("Shutting down server...")
+	// Defers will run here in reverse order: DLR Pool Stop, Worker Pool Stop, SMPP Disconnect, Kafka Close, DB Close
 }
