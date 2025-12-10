@@ -1,7 +1,10 @@
 package main
 
 import (
+	"cheche-sms-api/modules/message"
 	"cheche-sms-api/modules/smpp"
+	"cheche-sms-api/repository"
+	"cheche-sms-api/route"
 	"cheche-sms-api/utils"
 	"log"
 	"os"
@@ -50,16 +53,29 @@ func main() {
 	dlrWorkerPool.Start(cfg.SMPPPoolSize)
 	defer dlrWorkerPool.Stop()
 
+	// Initialize Repositories
+	messageRepo := repository.NewMessageRepository()
+
+	// Initialize Services
+	messageService := message.NewService(messageRepo, smppService, cfg)
+
 	// Initialize Gin
 	r := gin.Default()
 
 	// Simple health check route
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{
-			"message": "pong",
+			"message":     "pong",
 			"smpp_status": smppService.GetPoolStats(),
 		})
 	})
+
+	// Register API routes
+	api := r.Group("/api/v1")
+	{
+		messageHandler := route.NewMessageHandler(messageService)
+		messageHandler.RegisterRoutes(api)
+	}
 
 	// Graceful shutdown handling
 	quit := make(chan os.Signal, 1)

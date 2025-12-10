@@ -1,0 +1,235 @@
+package message
+
+import (
+	"cheche-sms-api/dto"
+	"cheche-sms-api/model"
+	"cheche-sms-api/modules/smpp"
+	"cheche-sms-api/repository"
+	"cheche-sms-api/utils"
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Service handles message business logic
+type Service struct {
+	repo        *repository.MessageRepository
+	smppService *smpp.SMPPService
+	config      *utils.Config
+}
+
+// NewService creates a new message service
+func NewService(repo *repository.MessageRepository, smppService *smpp.SMPPService, config *utils.Config) *Service {
+	return &Service{
+		repo:        repo,
+		smppService: smppService,
+		config:      config,
+	}
+}
+
+// SendMessage sends a single SMS message
+func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, req *dto.SendMessageRequest) (*dto.SendMessageResponse, error) {
+	// Generate message ID
+	msgID := uuid.New().String()
+
+	// Detect encoding and calculate segments
+	encoding := smpp.DetectEncoding(req.Body)
+	segments := smpp.CalculateSegments(req.Body, encoding)
+
+	// Create message record
+	msg := &model.Messages{
+		Id:        msgID,
+		TenantId:  tenantID,
+		ApiKeyId:  apiKeyID,
+		ToNumber:  req.ToNumber,
+		Body:      req.Body,
+		Segments:  int32(segments),
+		Status:    "Queued", // Using correct ENUM value
+		Direction: "Outbound",
+		CreatedAt: time.Now(),
+	}
+
+	// Save to database
+	if err := s.repo.Create(ctx, msg); err != nil {
+		return &dto.SendMessageResponse{
+			Success: false,
+			Error:   fmt.Sprintf("Failed to create message: %v", err),
+		}, err
+	}
+
+	// Queue message for SMPP delivery
+	outboundMsg := &smpp.OutboundMessage{
+		ID:          msgID,
+		TenantID:    tenantID,
+		Sender:      req.Sender,
+		Destination: req.ToNumber,
+		Content:     req.Body,
+		Encoding:    encoding,
+		DLRMask:     3, // Request both success and failure DLRs
+		CreatedAt:   time.Now(),
+	}
+
+	_, err := s.smppService.QueueMessage(ctx, outboundMsg)
+	if err != nil {
+		// Update status to failed
+		s.repo.UpdateStatus(ctx, msgID, "Failed")
+		return &dto.SendMessageResponse{
+			Success:   false,
+			MessageID: msgID,
+			Error:     fmt.Sprintf("Failed to queue message: %v", err),
+		}, err
+	}
+
+	return &dto.SendMessageResponse{
+		Success:   true,
+		MessageID: msgID,
+		Message: dto.MessageResponse{
+			ID:        msgID,
+			TenantID:  tenantID,
+			Sender:    req.Sender,
+			ToNumber:  req.ToNumber,
+			Body:      req.Body,
+			Segments:  int32(segments),
+			Status:    "Queued",
+			Direction: "Outbound",
+			CreatedAt: msg.CreatedAt,
+		},
+	}, nil
+}
+
+// SendBulkMessages sends multiple SMS messages
+func (s *Service) SendBulkMessages(ctx context.Context, tenantID, apiKeyID string, req *dto.SendBulkMessageRequest) (*dto.SendBulkMessageResponse, error) {
+	batchID := uuid.New().String()
+	totalQueued := 0
+	totalFailed := 0
+
+	for _, toNumber := range req.ToNumbers {
+		singleReq := &dto.SendMessageRequest{
+			Sender:   req.Sender,
+			ToNumber: toNumber,
+			Body:     req.Body,
+		}
+
+		_, err := s.SendMessage(ctx, tenantID, apiKeyID, singleReq)
+		if err != nil {
+			totalFailed++
+		} else {
+			totalQueued++
+		}
+	}
+
+	return &dto.SendBulkMessageResponse{
+		Success:     totalFailed == 0,
+		BatchID:     batchID,
+		TotalQueued: totalQueued,
+		TotalFailed: totalFailed,
+	}, nil
+}
+
+// GetMessage retrieves a message by ID
+func (s *Service) GetMessage(ctx context.Context, tenantID, messageID string) (*dto.MessageResponse, error) {
+	msg, err := s.repo.GetByID(ctx, messageID)
+	if err != nil {
+		return nil, err
+	}
+	if msg == nil {
+		return nil, nil
+	}
+
+	// Verify tenant ownership
+	if msg.TenantId != tenantID {
+		return nil, fmt.Errorf("message not found")
+	}
+
+	return &dto.MessageResponse{
+		ID:                msg.Id,
+		TenantID:          msg.TenantId,
+		ToNumber:          msg.ToNumber,
+		Body:              msg.Body,
+		Segments:          msg.Segments,
+		TotalPrice:        msg.TotalPrice,
+		Status:            msg.Status,
+		ExternalMessageID: msg.ExternalMessageId,
+		Direction:         msg.Direction,
+		CreatedAt:         msg.CreatedAt,
+	}, nil
+}
+
+// ListMessages lists messages for a tenant with filters
+func (s *Service) ListMessages(ctx context.Context, tenantID string, req *dto.MessageListRequest) (*dto.MessageListResponse, error) {
+	// Set defaults
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.PageSize < 1 || req.PageSize > 100 {
+		req.PageSize = 20
+	}
+
+	offset := (req.Page - 1) * req.PageSize
+
+	// Build filters
+	filters := map[string]interface{}{}
+	if req.Status != "" {
+		filters["status"] = req.Status
+	}
+	if req.Direction != "" {
+		filters["direction"] = req.Direction
+	}
+	if req.ToNumber != "" {
+		filters["to_number"] = req.ToNumber
+	}
+
+	messages, total, err := s.repo.ListWithFilters(ctx, tenantID, filters, req.PageSize, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert to response
+	responseMessages := make([]dto.MessageResponse, len(messages))
+	for i, msg := range messages {
+		responseMessages[i] = dto.MessageResponse{
+			ID:                msg.Id,
+			TenantID:          msg.TenantId,
+			ToNumber:          msg.ToNumber,
+			Body:              msg.Body,
+			Segments:          msg.Segments,
+			TotalPrice:        msg.TotalPrice,
+			Status:            msg.Status,
+			ExternalMessageID: msg.ExternalMessageId,
+			Direction:         msg.Direction,
+			CreatedAt:         msg.CreatedAt,
+		}
+	}
+
+	totalPages := int(total) / req.PageSize
+	if int(total)%req.PageSize > 0 {
+		totalPages++
+	}
+
+	return &dto.MessageListResponse{
+		Messages:   responseMessages,
+		Total:      total,
+		Page:       req.Page,
+		PageSize:   req.PageSize,
+		TotalPages: totalPages,
+	}, nil
+}
+
+// GetMessageStatus retrieves the status of a message
+func (s *Service) GetMessageStatus(ctx context.Context, tenantID, messageID string) (*dto.MessageStatusResponse, error) {
+	msg, err := s.repo.GetByID(ctx, messageID)
+	if err != nil {
+		return nil, err
+	}
+	if msg == nil || msg.TenantId != tenantID {
+		return nil, nil
+	}
+
+	return &dto.MessageStatusResponse{
+		ID:                msg.Id,
+		Status:            msg.Status,
+		ExternalMessageID: msg.ExternalMessageId,
+	}, nil
+}
