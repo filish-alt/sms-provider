@@ -1,34 +1,22 @@
-package route
+package meesage
 
 import (
 	"cheche-sms-api/dto"
-	"cheche-sms-api/modules/message"
+	"cheche-sms-api/handler"
+	"cheche-sms-api/modules"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-// MessageHandler handles HTTP requests for messages
 type MessageHandler struct {
-	service *message.Service
+	service modules.Message
 }
 
-// NewMessageHandler creates a new message handler
-func NewMessageHandler(service *message.Service) *MessageHandler {
+func NewMessageHandler(service modules.Message) handler.Message {
 	return &MessageHandler{service: service}
 }
 
-// RegisterRoutes registers message routes
-func (h *MessageHandler) RegisterRoutes(r *gin.RouterGroup) {
-	messages := r.Group("/messages")
-	{
-		messages.POST("/send", h.SendMessage)
-		messages.POST("/send-bulk", h.SendBulkMessages)
-		messages.GET("", h.ListMessages)
-		messages.GET("/:id", h.GetMessage)
-		messages.GET("/:id/status", h.GetMessageStatus)
-	}
-}
 
 // SendMessage handles POST /messages/send
 // @Summary Send a single SMS message

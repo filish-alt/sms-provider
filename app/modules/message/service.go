@@ -3,8 +3,9 @@ package message
 import (
 	"cheche-sms-api/dto"
 	"cheche-sms-api/model"
+	"cheche-sms-api/modules"
 	"cheche-sms-api/modules/smpp"
-	"cheche-sms-api/repository"
+	repository "cheche-sms-api/repository/message"
 	"cheche-sms-api/utils"
 	"context"
 	"fmt"
@@ -21,7 +22,7 @@ type Service struct {
 }
 
 // NewService creates a new message service
-func NewService(repo *repository.MessageRepository, smppService *smpp.SMPPService, config *utils.Config) *Service {
+func NewService(repo *repository.MessageRepository, smppService *smpp.SMPPService, config *utils.Config) modules.Message {
 	return &Service{
 		repo:        repo,
 		smppService: smppService,

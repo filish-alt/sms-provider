@@ -1,11 +1,11 @@
 package main
 
 import (
-	"cheche-sms-api/modules/message"
+	"cheche-sms-api/initiator"
 	"cheche-sms-api/modules/smpp"
-	"cheche-sms-api/repository"
-	"cheche-sms-api/route"
 	"cheche-sms-api/utils"
+
+
 	"log"
 	"os"
 	"os/signal"
@@ -13,7 +13,29 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	swaggerFiles "github.com/swaggo/files"
+	
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
+
+// @title           Cheche SMS API
+// @version         1.0
+// @description     Cheche SMS API Server.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8000
+// @BasePath  /
+
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name Authorization
 
 func main() {
 	// Load .env file
@@ -53,14 +75,13 @@ func main() {
 	dlrWorkerPool.Start(cfg.SMPPPoolSize)
 	defer dlrWorkerPool.Stop()
 
-	// Initialize Repositories
-	messageRepo := repository.NewMessageRepository()
 
-	// Initialize Services
-	messageService := message.NewService(messageRepo, smppService, cfg)
 
 	// Initialize Gin
 	r := gin.Default()
+
+	// Swagger Route
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	// Simple health check route
 	r.GET("/ping", func(c *gin.Context) {
@@ -70,11 +91,14 @@ func main() {
 		})
 	})
 
+
+
 	// Register API routes
 	api := r.Group("/api/v1")
 	{
-		messageHandler := route.NewMessageHandler(messageService)
-		messageHandler.RegisterRoutes(api)
+		// Initialize Application Modules (API Key, Message, etc.)
+		initiator.InitApp(api, smppService, cfg)
+		
 	}
 
 	// Graceful shutdown handling
@@ -84,7 +108,7 @@ func main() {
 	go func() {
 		port := os.Getenv("PORT")
 		if port == "" {
-			port = "8080"
+			port = "8000"
 		}
 		if err := r.Run(":" + port); err != nil {
 			log.Fatalf("Server failed to start: %v", err)
