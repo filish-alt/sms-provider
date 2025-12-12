@@ -1,0 +1,379 @@
+basePath: /
+definitions:
+  dto.ApiKeyResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      key_prefix:
+        type: string
+      last_used_at:
+        type: string
+      status:
+        type: string
+    type: object
+  dto.CreateApiKeyRequest:
+    properties:
+      description:
+        type: string
+    required:
+    - description
+    type: object
+  dto.CreateApiKeyResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      key_prefix:
+        type: string
+      last_used_at:
+        type: string
+      secret_key:
+        type: string
+      status:
+        type: string
+    type: object
+  dto.MessageListResponse:
+    properties:
+      messages:
+        items:
+          $ref: '#/definitions/dto.MessageResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  dto.MessageResponse:
+    properties:
+      body:
+        type: string
+      created_at:
+        type: string
+      direction:
+        type: string
+      external_message_id:
+        type: string
+      id:
+        type: string
+      segments:
+        type: integer
+      sender:
+        type: string
+      status:
+        type: string
+      tenant_id:
+        type: string
+      to_number:
+        type: string
+      total_price:
+        type: number
+    type: object
+  dto.MessageStatusResponse:
+    properties:
+      external_message_id:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  dto.SendBulkMessageRequest:
+    properties:
+      batch_name:
+        type: string
+      body:
+        type: string
+      callback_url:
+        type: string
+      sender:
+        type: string
+      to_numbers:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - body
+    - sender
+    - to_numbers
+    type: object
+  dto.SendBulkMessageResponse:
+    properties:
+      batch_id:
+        type: string
+      error:
+        type: string
+      success:
+        type: boolean
+      total_failed:
+        type: integer
+      total_queued:
+        type: integer
+    type: object
+  dto.SendMessageRequest:
+    properties:
+      body:
+        type: string
+      callback_url:
+        type: string
+      sender:
+        type: string
+      to_number:
+        type: string
+    required:
+    - body
+    - sender
+    - to_number
+    type: object
+  dto.SendMessageResponse:
+    properties:
+      error:
+        type: string
+      message:
+        $ref: '#/definitions/dto.MessageResponse'
+      message_id:
+        type: string
+      success:
+        type: boolean
+    type: object
+host: localhost:8000
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: Cheche SMS API Server.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Cheche SMS API
+  version: "1.0"
+paths:
+  /api/v1/api-keys:
+    get:
+      consumes:
+      - application/json
+      description: List all API Keys for the authenticated tenant
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/dto.ApiKeyResponse'
+              type: array
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List API Keys
+      tags:
+      - API Keys
+    post:
+      consumes:
+      - application/json
+      description: Create a new API Key for the authenticated user/tenant
+      parameters:
+      - description: Create API Key Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateApiKeyRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.CreateApiKeyResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a new API Key
+      tags:
+      - API Keys
+  /api/v1/api-keys/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Revoke an existing API Key by ID
+      parameters:
+      - description: API Key ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Revoke an API Key
+      tags:
+      - API Keys
+  /messages:
+    get:
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: page_size
+        type: integer
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by direction
+        in: query
+        name: direction
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageListResponse'
+      summary: List messages with filters
+      tags:
+      - Messages
+  /messages/{id}:
+    get:
+      parameters:
+      - description: Message ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageResponse'
+      summary: Get a message by ID
+      tags:
+      - Messages
+  /messages/{id}/status:
+    get:
+      parameters:
+      - description: Message ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MessageStatusResponse'
+      summary: Get message status
+      tags:
+      - Messages
+  /messages/send:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Message request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SendMessageRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SendMessageResponse'
+      summary: Send a single SMS message
+      tags:
+      - Messages
+  /messages/send-bulk:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk message request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SendBulkMessageRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SendBulkMessageResponse'
+      summary: Send bulk SMS messages
+      tags:
+      - Messages
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
