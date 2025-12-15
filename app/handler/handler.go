@@ -15,3 +15,7 @@ type Message interface {
 	ListMessages(c *gin.Context)
 	GetMessageStatus(c *gin.Context)
 }
+
+type Registration interface {
+	RegisterTenant(c *gin.Context)
+}

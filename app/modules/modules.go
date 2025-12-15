@@ -20,3 +20,7 @@ type Message interface {
 	ListMessages(ctx context.Context, tenantID string, req *dto.MessageListRequest) (*dto.MessageListResponse, error) 
 	 GetMessageStatus(ctx context.Context, tenantID, messageID string) (*dto.MessageStatusResponse, error)
 }
+
+type Registration interface {
+	RegisterTenant(ctx context.Context, req *dto.TenantRegisterRequest) (*dto.TenantRegisterResponse, error)
+}

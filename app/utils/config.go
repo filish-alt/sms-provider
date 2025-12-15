@@ -3,6 +3,7 @@ package utils
 import (
 	"os"
 	"strconv"
+	"time"
 )
 
 // Config holds all application configuration
@@ -38,6 +39,11 @@ type Config struct {
 	KafkaBrokers  []string
 	KafkaTopicSMS string
 	KafkaTopicDLR string
+
+	SecretKey  string
+	Expiration time.Duration
+	RefreshExp time.Duration
+
 }
 
 // AppConfig is the global configuration instance
@@ -77,6 +83,10 @@ func LoadConfig() *Config {
 		KafkaBrokers:  []string{getEnv("KAFKA_BROKERS", "localhost:9092")},
 		KafkaTopicSMS: getEnv("KAFKA_TOPIC_SMS", "sms-notifications"),
 		KafkaTopicDLR: getEnv("KAFKA_TOPIC_DLR", "sms-dlrs"),
+
+		SecretKey:  getEnv("JWT_SECRET", "your-secret-key-change-in-production"),
+		Expiration: getDurationEnv("JWT_EXPIRATION", 24*time.Hour),
+		RefreshExp: getDurationEnv("JWT_REFRESH_EXPIRATION", 7*24*time.Hour),
 	}
 
 	AppConfig = config
@@ -96,6 +106,15 @@ func getEnvInt(key string, defaultValue int) int {
 	if value := os.Getenv(key); value != "" {
 		if intVal, err := strconv.Atoi(value); err == nil {
 			return intVal
+		}
+	}
+	return defaultValue
+}
+
+func getDurationEnv(key string, defaultValue time.Duration) time.Duration {
+	if value := os.Getenv(key); value != "" {
+		if duration, err := time.ParseDuration(value); err == nil {
+			return duration
 		}
 	}
 	return defaultValue
