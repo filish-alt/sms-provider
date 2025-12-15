@@ -9,6 +9,6 @@ import (
 func RegisterRoutes(router *gin.Engine, h handler.Registration) {
 	api := router.Group("/api/v1")
 	{
-		api.POST("/register", h.RegisterTenant)
+		api.POST("/register", h.RegisterCompany)
 	}
 }

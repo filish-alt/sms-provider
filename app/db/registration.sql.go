@@ -50,58 +50,27 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 const CreateUser = `-- name: CreateUser :one
 INSERT INTO user_accounts (
     tenant_id,
-    username,
-    password_hash,
-    first_name,
-    last_name,
-    phone_number,
-    email,
-    status
+    user_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, 'Active'
-) RETURNING id, tenant_id, username, password_hash, first_name, last_name, phone_number, email, is_phone_verified, is_email_verified, is_mfa_enabled, status, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+    $1, $2
+) RETURNING id, tenant_id, user_id
 `
 
 type CreateUserParams struct {
-	TenantID     uuid.UUID `json:"tenant_id"`
-	Username     string    `json:"username"`
-	PasswordHash *string   `json:"password_hash"`
-	FirstName    *string   `json:"first_name"`
-	LastName     *string   `json:"last_name"`
-	PhoneNumber  *string   `json:"phone_number"`
-	Email        *string   `json:"email"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UserAccount, error) {
 	row := q.db.QueryRow(ctx, CreateUser,
 		arg.TenantID,
-		arg.Username,
-		arg.PasswordHash,
-		arg.FirstName,
-		arg.LastName,
-		arg.PhoneNumber,
-		arg.Email,
+		arg.UserID,
 	)
 	var i UserAccount
 	err := row.Scan(
 		&i.ID,
 		&i.TenantID,
-		&i.Username,
-		&i.PasswordHash,
-		&i.FirstName,
-		&i.LastName,
-		&i.PhoneNumber,
-		&i.Email,
-		&i.IsPhoneVerified,
-		&i.IsEmailVerified,
-		&i.IsMfaEnabled,
-		&i.Status,
-		&i.CreatedAt,
-		&i.CreatedBy,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-		&i.DeletedAt,
-		&i.DeletedBy,
+		&i.UserID,
 	)
 	return i, err
 }
@@ -143,68 +112,6 @@ func (q *Queries) GetTenantByName(ctx context.Context, name string) (Tenant, err
 		&i.Name,
 		&i.Domain,
 		&i.Type,
-		&i.Status,
-		&i.CreatedAt,
-		&i.CreatedBy,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-		&i.DeletedAt,
-		&i.DeletedBy,
-	)
-	return i, err
-}
-
-const GetUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, tenant_id, username, password_hash, first_name, last_name, phone_number, email, is_phone_verified, is_email_verified, is_mfa_enabled, status, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM user_accounts
-WHERE email = $1 LIMIT 1
-`
-
-func (q *Queries) GetUserByEmail(ctx context.Context, email *string) (UserAccount, error) {
-	row := q.db.QueryRow(ctx, GetUserByEmail, email)
-	var i UserAccount
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.Username,
-		&i.PasswordHash,
-		&i.FirstName,
-		&i.LastName,
-		&i.PhoneNumber,
-		&i.Email,
-		&i.IsPhoneVerified,
-		&i.IsEmailVerified,
-		&i.IsMfaEnabled,
-		&i.Status,
-		&i.CreatedAt,
-		&i.CreatedBy,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-		&i.DeletedAt,
-		&i.DeletedBy,
-	)
-	return i, err
-}
-
-const GetUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, tenant_id, username, password_hash, first_name, last_name, phone_number, email, is_phone_verified, is_email_verified, is_mfa_enabled, status, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM user_accounts
-WHERE username = $1 LIMIT 1
-`
-
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (UserAccount, error) {
-	row := q.db.QueryRow(ctx, GetUserByUsername, username)
-	var i UserAccount
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.Username,
-		&i.PasswordHash,
-		&i.FirstName,
-		&i.LastName,
-		&i.PhoneNumber,
-		&i.Email,
-		&i.IsPhoneVerified,
-		&i.IsEmailVerified,
-		&i.IsMfaEnabled,
 		&i.Status,
 		&i.CreatedAt,
 		&i.CreatedBy,

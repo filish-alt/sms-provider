@@ -17,5 +17,5 @@ type Message interface {
 }
 
 type Registration interface {
-	RegisterTenant(c *gin.Context)
+	RegisterCompany(c *gin.Context)
 }

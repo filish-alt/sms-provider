@@ -44,6 +44,10 @@ type Config struct {
 	Expiration time.Duration
 	RefreshExp time.Duration
 
+	// Auth Service
+	AuthAPIURL   string
+	AppAuthToken string
+	ServiceID    string // Service ID for this application in the central auth service
 }
 
 // AppConfig is the global configuration instance
@@ -87,6 +91,11 @@ func LoadConfig() *Config {
 		SecretKey:  getEnv("JWT_SECRET", "your-secret-key-change-in-production"),
 		Expiration: getDurationEnv("JWT_EXPIRATION", 24*time.Hour),
 		RefreshExp: getDurationEnv("JWT_REFRESH_EXPIRATION", 7*24*time.Hour),
+
+		// Auth Service
+		AuthAPIURL:   getEnv("AUTH_API_URL", "https://auth.cheche.et/api/v1"),
+		AppAuthToken: getEnv("APP_AUTH_TOKEN", "Y2hlY2hlLWNlbnRyYWwtYXV0aAo="),
+		ServiceID:    getEnv("APP_SERVICE_ID", "403aefaa-593a-4ddc-a20d-3c9dd0155789"),
 	}
 
 	AppConfig = config

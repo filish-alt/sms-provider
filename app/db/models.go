@@ -921,22 +921,7 @@ type UsageRecord struct {
 type UserAccount struct {
 	ID              uuid.UUID          `json:"id"`
 	TenantID        uuid.UUID          `json:"tenant_id"`
-	Username        string             `json:"username"`
-	PasswordHash    *string            `json:"password_hash"`
-	FirstName       *string            `json:"first_name"`
-	LastName        *string            `json:"last_name"`
-	PhoneNumber     *string            `json:"phone_number"`
-	Email           *string            `json:"email"`
-	IsPhoneVerified bool               `json:"is_phone_verified"`
-	IsEmailVerified bool               `json:"is_email_verified"`
-	IsMfaEnabled    bool               `json:"is_mfa_enabled"`
-	Status          UserStatus         `json:"status"`
-	CreatedAt       time.Time          `json:"created_at"`
-	CreatedBy       uuid.UUID          `json:"created_by"`
-	UpdatedAt       time.Time          `json:"updated_at"`
-	UpdatedBy       uuid.UUID          `json:"updated_by"`
-	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy       uuid.UUID          `json:"deleted_by"`
+	UserID          uuid.UUID          `json:"user_id"`
 }
 
 type UserRole struct {
