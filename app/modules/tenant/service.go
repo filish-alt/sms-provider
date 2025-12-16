@@ -33,6 +33,7 @@ func (s *Service) RegisterCompanyAndAdmin(ctx context.Context, req *dto.Register
 
 	// 2. Create or Link Admin User in External Auth Service
 	var authUserID uuid.UUID
+	var isNewUser bool
 	existingUser, err := s.authSvc.GetUserByMobile(ctx, req.AdminPhoneNumber)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check for existing user: %w", err)
@@ -58,6 +59,7 @@ func (s *Service) RegisterCompanyAndAdmin(ctx context.Context, req *dto.Register
 			return nil, fmt.Errorf("failed to parse user ID from auth service: %w", err)
 		}
 		authUserID = parsedID
+		isNewUser = true
 	} else {
 		// User exists, we proceed to link them to this new tenant locally.
 		// The user is now in a nested field
@@ -84,6 +86,13 @@ func (s *Service) RegisterCompanyAndAdmin(ctx context.Context, req *dto.Register
 		return nil, fmt.Errorf("failed to create company, admin user, and role: %w", err)
 	}
 
+	var message string
+	if isNewUser {
+		message = "User registered successfully. Please verify your account via OTP."
+	} else {
+		message = "User linked successfully. Please sign in."
+	}
+
 	return &dto.RegisterCompanyAndAdminResponse{
 		TenantID:    tenant.ID,
 		UserID:      authUserID,
@@ -94,6 +103,8 @@ func (s *Service) RegisterCompanyAndAdmin(ctx context.Context, req *dto.Register
 		RoleName:    role.Name,
 		RoleID:      role.ID,
 		UserRoleID:  userRole.ID,
+		IsNewUser:   isNewUser,
+		Message:     message,
 		CreatedAt:   tenant.CreatedAt,
 	}, nil
 }

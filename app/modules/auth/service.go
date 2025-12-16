@@ -201,3 +201,82 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 
 	return &loginResp, nil
 }
+
+// SendOTP triggers an OTP to be sent to the given mobile number
+func (s *Service) SendOTP(ctx context.Context, mobile string) error {
+	url := fmt.Sprintf("%s/users/send-otp", s.config.AuthAPIURL)
+
+	req := dto.SendOTPRequest{
+		Mobile: mobile,
+	}
+
+	body, err := json.Marshal(req)
+	if err != nil {
+		return fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "CheChe-SMS-API/1.0")
+	httpReq.Header.Set("Connection", "close")
+	if s.config.AppAuthToken != "" {
+		httpReq.Header.Set("Authorization", s.config.AppAuthToken)
+	}
+
+	resp, err := s.client.Do(httpReq)
+	if err != nil {
+		return fmt.Errorf("failed to call auth service: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(resp.Body)
+	fmt.Printf("DEBUG: SendOTP Response Status: %d, Body: %s\n", resp.StatusCode, string(respBody))
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("auth service returned status %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	return nil
+}
+
+// VerifyOTP verifies the OTP for the given mobile number
+func (s *Service) VerifyOTP(ctx context.Context, mobile, otp string) error {
+	url := fmt.Sprintf("%s/users/verify-otp", s.config.AuthAPIURL)
+
+	req := dto.VerifyOTPRequest{
+		Mobile: mobile,
+		OTP:    otp,
+	}
+
+	body, err := json.Marshal(req)
+	if err != nil {
+		return fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "CheChe-SMS-API/1.0")
+	httpReq.Header.Set("Connection", "close")
+	if s.config.AppAuthToken != "" {
+		httpReq.Header.Set("Authorization", s.config.AppAuthToken)
+	}
+
+	resp, err := s.client.Do(httpReq)
+	if err != nil {
+		return fmt.Errorf("failed to call auth service: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("auth service returned status %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	return nil
+}

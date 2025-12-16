@@ -17,6 +17,7 @@ import (
 	"cheche-sms-api/modules/tenant"
 	repoMessage "cheche-sms-api/repository/message"
 	repoRegistration "cheche-sms-api/repository/tenant"
+	routeAuth "cheche-sms-api/route/auth"
 	routeMessage "cheche-sms-api/route/message"
 	routeRegistration "cheche-sms-api/route/tenant"
 	"cheche-sms-api/utils"
@@ -64,10 +65,7 @@ func InitTenant(router *gin.Engine, authSvc *auth.Service) {
 
 func InitAuth(router *gin.Engine, authSvc *auth.Service) {
 	authHandler := handlerAuth.NewHandler(authSvc)
-	api := router.Group("/api/v1")
-	{
-		api.POST("/login", authHandler.Login)
-	}
+	routeAuth.RegisterRoutes(router, authHandler)
 }
 
 // InitApp initializes all application modules.

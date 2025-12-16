@@ -64,3 +64,19 @@ type AuthErrorResponse struct {
 type AuthUserResponse struct {
 	User AuthUserDetail `json:"user"`
 }
+
+// SendOTPRequest represents the payload for sending an OTP
+type SendOTPRequest struct {
+	Mobile string `json:"mobile" binding:"required"`
+}
+
+// VerifyOTPRequest represents the payload for verifying an OTP
+type VerifyOTPRequest struct {
+	Mobile string `json:"mobile" binding:"required"`
+	OTP    string `json:"otp" binding:"required"`
+}
+
+// VerifyOTPResponse represents the response after successful OTP verification
+type VerifyOTPResponse struct {
+	Message string `json:"message"`
+}
