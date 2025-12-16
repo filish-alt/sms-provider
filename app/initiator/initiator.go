@@ -4,7 +4,7 @@ import (
 	handlerApiKey "cheche-sms-api/handler/apikey"
 	handlerAuth "cheche-sms-api/handler/auth"
 	"cheche-sms-api/handler/middleware"
-	handlerRegistration "cheche-sms-api/handler/registration"
+	handlerRegistration "cheche-sms-api/handler/tenant"
 	"cheche-sms-api/modules/apikey"
 	repository "cheche-sms-api/repository/apikey"
 	routeApiKey "cheche-sms-api/route/api-key"
@@ -13,12 +13,12 @@ import (
 	handlerMessage "cheche-sms-api/handler/meesage" // Typo in package name
 	"cheche-sms-api/modules/auth"
 	"cheche-sms-api/modules/message"
-	"cheche-sms-api/modules/registration"
 	"cheche-sms-api/modules/smpp"
+	"cheche-sms-api/modules/tenant"
 	repoMessage "cheche-sms-api/repository/message"
-	repoRegistration "cheche-sms-api/repository/registration"
+	repoRegistration "cheche-sms-api/repository/tenant"
 	routeMessage "cheche-sms-api/route/message"
-	routeRegistration "cheche-sms-api/route/registration"
+	routeRegistration "cheche-sms-api/route/tenant"
 	"cheche-sms-api/utils"
 
 	"github.com/gin-gonic/gin"
@@ -55,11 +55,11 @@ func InitMessage(router *gin.RouterGroup, authMiddleware middleware.AuthMiddlewa
 	routeMessage.InitRoute(router, messageHandler, authMiddleware)
 }
 
-func InitRegistration(router *gin.Engine, authSvc *auth.Service) {
-	regRepo := repoRegistration.NewRegistrationRepository()
-	regService := registration.NewService(regRepo, authSvc)
-	regHandler := handlerRegistration.NewHandler(regService)
-	routeRegistration.RegisterRoutes(router, regHandler)
+func InitTenant(router *gin.Engine, authSvc *auth.Service) {
+	tenantRepo := repoRegistration.NewTenantRepository()
+	tenantService := tenant.NewService(tenantRepo, authSvc)
+	tenantHandler := handlerRegistration.NewHandler(tenantService)
+	routeRegistration.RegisterRoutes(router, tenantHandler)
 }
 
 func InitAuth(router *gin.Engine, authSvc *auth.Service) {
@@ -81,8 +81,8 @@ func InitApp(router *gin.Engine, smppService *smpp.SMPPService, cfg *utils.Confi
 	apiKeyModule := InitApiKey(apiGroup)
 	InitMessage(apiGroup, apiKeyModule.AuthMiddleware, smppService, cfg)
 
-	// Registration Routes (typically public)
-	InitRegistration(router, authSvc)
+	// Tenant Routes (typically public)
+	InitTenant(router, authSvc)
 
 	// Auth Routes
 	InitAuth(router, authSvc)

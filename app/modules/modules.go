@@ -20,6 +20,6 @@ type Message interface {
 	GetMessageStatus(ctx context.Context, tenantID, messageID string) (*dto.MessageStatusResponse, error)
 }
 
-type Registration interface {
-	RegisterCompany(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error)
+type Tenant interface {
+	RegisterCompanyAndAdmin(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error)
 }

@@ -1,4 +1,4 @@
-package registration
+package tenant
 
 import (
 	"cheche-sms-api/db"
@@ -13,18 +13,18 @@ import (
 )
 
 type Service struct {
-	repo    repository.Registration
+	repo    repository.Tenant
 	authSvc *auth.Service
 }
 
-func NewService(repo repository.Registration, authSvc *auth.Service) modules.Registration {
+func NewService(repo repository.Tenant, authSvc *auth.Service) modules.Tenant {
 	return &Service{
 		repo:    repo,
 		authSvc: authSvc,
 	}
 }
 
-func (s *Service) RegisterCompany(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error) {
+func (s *Service) RegisterCompanyAndAdmin(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error) {
 	// 1. Check if company (tenant) exists
 	_, err := s.repo.GetTenantByName(ctx, req.CompanyName)
 	if err == nil {
@@ -68,7 +68,7 @@ func (s *Service) RegisterCompany(ctx context.Context, req *dto.RegisterCompanyA
 		}
 	}
 
-	// 3. Create Company and Local User Reference Transactionally
+	// 3. Create Company, User, Admin Role, and Role Assignment Transactionally
 	tenantParams := db.CreateTenantParams{
 		Name:   req.CompanyName,
 		Domain: &req.Domain,
@@ -79,18 +79,21 @@ func (s *Service) RegisterCompany(ctx context.Context, req *dto.RegisterCompanyA
 		UserID: authUserID,
 	}
 
-	tenant, _, err := s.repo.CreateCompanyWithUser(ctx, tenantParams, userParams)
+	tenant, _, role, userRole, err := s.repo.RegisterCompanyAndAdmin(ctx, tenantParams, userParams)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create company and admin user reference locally: %w", err)
+		return nil, fmt.Errorf("failed to create company, admin user, and role: %w", err)
 	}
 
 	return &dto.RegisterCompanyAndAdminResponse{
 		TenantID:    tenant.ID,
 		UserID:      authUserID,
 		CompanyName: tenant.Name,
-		Username:    req.AdminUsername, // Note: We might want to use the auth service internal username if available, but for now echoing request
+		Username:    req.AdminUsername,
 		Email:       req.AdminEmail,
 		Status:      string(tenant.Status),
-		CreatedAt:   tenant.CreatedAt, // db.Timestamp to time.Time
+		RoleName:    role.Name,
+		RoleID:      role.ID,
+		UserRoleID:  userRole.ID,
+		CreatedAt:   tenant.CreatedAt,
 	}, nil
 }

@@ -16,6 +16,6 @@ type Message interface {
 	GetMessageStatus(c *gin.Context)
 }
 
-type Registration interface {
+type Tenant interface {
 	RegisterCompany(c *gin.Context)
 }

@@ -15,10 +15,10 @@ type ApiKey interface {
 	Revoke(ctx context.Context, params db.RevokeApiKeyParams) error
 }
 
-type Registration interface {
+type Tenant interface {
 	CreateTenant(ctx context.Context, params db.CreateTenantParams) (db.Tenant, error)
 	CreateUser(ctx context.Context, params db.CreateUserParams) (db.UserAccount, error)
-	CreateCompanyWithUser(ctx context.Context, tenantParams db.CreateTenantParams, userParams db.CreateUserParams) (*db.Tenant, *db.UserAccount, error)
+	RegisterCompanyAndAdmin(ctx context.Context, tenantParams db.CreateTenantParams, userParams db.CreateUserParams) (*db.Tenant, *db.UserAccount, *db.Role, *db.UserRole, error)
 	GetTenantByName(ctx context.Context, name string) (db.Tenant, error)
 	GetTenantByID(ctx context.Context, id uuid.UUID) (db.Tenant, error)
 }

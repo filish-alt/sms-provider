@@ -1,4 +1,4 @@
-package registration
+package tenant
 
 import (
 	"cheche-sms-api/dto"
@@ -9,10 +9,10 @@ import (
 )
 
 type Handler struct {
-	service modules.Registration
+	service modules.Tenant
 }
 
-func NewHandler(service modules.Registration) *Handler {
+func NewHandler(service modules.Tenant) *Handler {
 	return &Handler{service: service}
 }
 
@@ -23,7 +23,7 @@ func (h *Handler) RegisterCompany(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.service.RegisterCompany(c.Request.Context(), &req)
+	resp, err := h.service.RegisterCompanyAndAdmin(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()}) // Or 500 depending on error type
 		return

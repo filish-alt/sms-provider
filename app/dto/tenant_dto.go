@@ -26,5 +26,8 @@ type RegisterCompanyAndAdminResponse struct {
 	Username    string    `json:"username"`
 	Email       string    `json:"email"`
 	Status      string    `json:"status"`
+	RoleName    string    `json:"role_name"`
+	RoleID      uuid.UUID `json:"role_id"`
+	UserRoleID  uuid.UUID `json:"user_role_id"`
 	CreatedAt   time.Time `json:"created_at"`
 }
