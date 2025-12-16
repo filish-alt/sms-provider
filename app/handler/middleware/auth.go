@@ -1,18 +1,22 @@
 package middleware
 
 import (
+	"cheche-sms-api/db"
 	"cheche-sms-api/modules"
+	"cheche-sms-api/utils"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 )
 
 type AuthMiddleware interface {
 	ApiKeyAuth() gin.HandlerFunc
-	AuthrizationMiddleware() gin.HandlerFunc 
+	AuthrizationMiddleware() gin.HandlerFunc
+	RoleChecker(role string) gin.HandlerFunc
 }
 
 type authMiddleware struct {
@@ -28,25 +32,73 @@ func InitAuthMiddleware(
 }
 
 func (a *authMiddleware) AuthrizationMiddleware() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        authHeader := c.GetHeader("Authorization")
-        if authHeader == "" {
-            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
-            return
-        }
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
+			return
+		}
 
-        tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-		
-        claims, err := ParseJWT(tokenStr)
-        if err != nil {
-            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
-            return
-        }
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 
-        c.Set("tenant_id", claims.TenantID)
-        c.Set("user_id", claims.UserID)
-        c.Next()
-    }
+		claims, err := ParseJWT(tokenStr)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			return
+		}
+
+		c.Set("tenant_id", claims.TenantID)
+		c.Set("user_id", claims.UserID)
+		c.Next()
+	}
+}
+
+func (a *authMiddleware) RoleChecker(role string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		tenantIDStr, exists := c.Get("tenant_id")
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		userIDStr, exists := c.Get("user_id")
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		tenantID, err := uuid.Parse(tenantIDStr.(string))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid tenant id"})
+			return
+		}
+
+		userID, err := uuid.Parse(userIDStr.(string))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid user id"})
+			return
+		}
+
+		q := db.New(utils.DB)
+		hasRole, err := q.CheckUserRole(c.Request.Context(), db.CheckUserRoleParams{
+			UserID:   userID,
+			TenantID: tenantID,
+			Name:     role,
+		})
+
+		if err != nil {
+			fmt.Printf("Role check error: %v\n", err)
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+			return
+		}
+
+		if !hasRole {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+
+		c.Next()
+	}
 }
 
 func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
@@ -89,23 +141,24 @@ func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
 
 
 type Claims struct {
-    TenantID string `json:"tenant_id"`
-    UserID   string `json:"user_id"`
-    jwt.RegisteredClaims
+	TenantID string `json:"tenant_id"`
+	UserID   string `json:"user_id"`
+	jwt.RegisteredClaims
 }
 
 func ParseJWT(tokenStr string) (*Claims, error) {
-    token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-        return []byte("your-secret-key"), nil
-    })
-    if err != nil {
-        return nil, err
-    }
+	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		return []byte("your-secret-key"), nil
+	})
+	if err != nil {
+		return nil, err
+	}
 
-    claims, ok := token.Claims.(*Claims)
-    if !ok || !token.Valid {
-        return nil, fmt.Errorf("invalid token")
-    }
+	claims, ok := token.Claims.(*Claims)
+	if !ok || !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
 
-    return claims, nil
+	return claims, nil
 }
+

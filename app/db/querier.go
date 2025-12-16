@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	CheckUserRole(ctx context.Context, arg CheckUserRoleParams) (bool, error)
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error)
 	GetApiKeyByHash(ctx context.Context, keyHash string) (CustomerApiKey, error)
 	GetApiKeyByID(ctx context.Context, id uuid.UUID) (CustomerApiKey, error)
