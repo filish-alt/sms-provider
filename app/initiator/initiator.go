@@ -15,6 +15,18 @@ import (
 	routeMessage "cheche-sms-api/route/message"
 	"cheche-sms-api/utils"
 
+	// Billing
+	handlerBilling "cheche-sms-api/handler/billing"
+	"cheche-sms-api/modules/billing"
+	repoBilling "cheche-sms-api/repository/billing"
+	routeBilling "cheche-sms-api/route/billing"
+
+	// customer pricing
+	handlercustomerPricing "cheche-sms-api/handler/customerpricing"
+	"cheche-sms-api/modules/customerpricing"
+	repoCustomerPricing "cheche-sms-api/repository/customer_pricing"
+	routeCustomerPricing "cheche-sms-api/route/customerpricing"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -39,6 +51,13 @@ func InitApiKey(router *gin.RouterGroup) *ApiKeyModule {
 	}
 }
 
+func InitBilling(router *gin.RouterGroup, authMiddleware middleware.AuthMiddleware) {
+	billingRepo := repoBilling.NewBillingRepository()
+	billingService := billing.NewService(billingRepo)
+	billingHandler := handlerBilling.NewHandler(billingService)
+	routeBilling.InitRoute(router, billingHandler, authMiddleware)
+}
+
 func InitMessage(router *gin.RouterGroup, authMiddleware middleware.AuthMiddleware, smppService *smpp.SMPPService, cfg *utils.Config) {
 	messageRepo := repoMessage.NewMessageRepository()
 
@@ -49,9 +68,20 @@ func InitMessage(router *gin.RouterGroup, authMiddleware middleware.AuthMiddlewa
 	routeMessage.InitRoute(router, messageHandler, authMiddleware)
 }
 
+func InitCustomerPricing(router *gin.RouterGroup, authMiddleware middleware.AuthMiddleware) {
+	customerPricingRepo := repoCustomerPricing.NewBillingRepository()
+	billingRepo := repoBilling.NewBillingRepository()
+	customerPricingService := customerpricing.NewService(customerPricingRepo, billingRepo)
+	customerPricingHandler := handlercustomerPricing.NewHandler(customerPricingService)
+	routeCustomerPricing.InitRoute(router, customerPricingHandler, authMiddleware)
+
+}
+
 // InitApp initializes all application modules.
 func InitApp(router *gin.RouterGroup, smppService *smpp.SMPPService, cfg *utils.Config) {
 
 	apiKeyModule := InitApiKey(router)
 	InitMessage(router, apiKeyModule.AuthMiddleware, smppService, cfg)
+	InitBilling(router, apiKeyModule.AuthMiddleware)
+	InitCustomerPricing(router, apiKeyModule.AuthMiddleware)
 }

@@ -15,3 +15,18 @@ type Message interface {
 	ListMessages(c *gin.Context)
 	GetMessageStatus(c *gin.Context)
 }
+
+type Billing interface {
+	ListPackages(c *gin.Context)
+	CreatePricingTier(c *gin.Context)
+	UpdatePricingTier(c *gin.Context)
+	GetByPricingTierID(c *gin.Context)
+	DeletePricingTier(c *gin.Context)
+}
+
+type CustomerPricing interface {
+	CreateCustomerPricing(c *gin.Context)
+	UpdateCustomerPricing(c *gin.Context)
+	GetCustomerPricingByID(c *gin.Context)
+	ListCustomerPricing(c *gin.Context)
+}

@@ -10,13 +10,27 @@ type Apikey interface {
 	ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKeyResponse, error)
 	RevokeApiKey(ctx context.Context, id, tenantID, userID string) error
 	ValidateApiKey(ctx context.Context, rawKey string) (string, string, error)
-	
 }
 
 type Message interface {
 	SendMessage(ctx context.Context, tenantID, apiKeyID string, req *dto.SendMessageRequest) (*dto.SendMessageResponse, error)
 	SendBulkMessages(ctx context.Context, tenantID, apiKeyID string, req *dto.SendBulkMessageRequest) (*dto.SendBulkMessageResponse, error)
 	GetMessage(ctx context.Context, tenantID, messageID string) (*dto.MessageResponse, error)
-	ListMessages(ctx context.Context, tenantID string, req *dto.MessageListRequest) (*dto.MessageListResponse, error) 
-	 GetMessageStatus(ctx context.Context, tenantID, messageID string) (*dto.MessageStatusResponse, error)
+	ListMessages(ctx context.Context, tenantID string, req *dto.MessageListRequest) (*dto.MessageListResponse, error)
+	GetMessageStatus(ctx context.Context, tenantID, messageID string) (*dto.MessageStatusResponse, error)
+}
+
+type Billing interface {
+	ListPackages(ctx context.Context) ([]dto.PricingTierResponse, error)
+	GetByPricingTierID(ctx context.Context, id string) (*dto.PricingTierResponse, error)
+	CreatePricingTier(ctx context.Context, input dto.PricingTierRequest) (*dto.PricingTierResponse, error)
+	UpdatePricingTier(ctx context.Context, id string, input dto.UpdatePricingTierInput) (*dto.PricingTierResponse, error)
+	DeletePricingTier(ctx context.Context, id string) error
+}
+
+type CustomerPricing interface {
+	CreateCustomerPricing(ctx context.Context, tenantID string, req *dto.CustomerPricingRequest) (*dto.CustomerPricingResponse, error)
+	GetCustomerPricingByID(ctx context.Context, id string) (*dto.CustomerPricingResponse, error)
+	ListByTenant(ctx context.Context, tenantID string) ([]dto.CustomerPricing, error)
+	Update(ctx context.Context, id string, input dto.UpdateCustomerPricingInput) (dto.CustomerPricing, error)
 }

@@ -12,10 +12,22 @@ import (
 
 type Querier interface {
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error)
+	CreateCustomerPricing(ctx context.Context, arg CreateCustomerPricingParams) (CustomerPricing, error)
+	CreatePricingTier(ctx context.Context, arg CreatePricingTierParams) (PricingTier, error)
+	CreateTenantCredit(ctx context.Context, arg CreateTenantCreditParams) (TenantCredit, error)
+	DeleteCustomerPricing(ctx context.Context, id uuid.UUID) error
+	DeletePricingTier(ctx context.Context, id uuid.UUID) error
 	GetApiKeyByHash(ctx context.Context, keyHash string) (CustomerApiKey, error)
 	GetApiKeyByID(ctx context.Context, id uuid.UUID) (CustomerApiKey, error)
-	ListApiKeysByTenant(ctx context.Context, tenantID uuid.UUID) ([]CustomerApiKey, error)
+	GetCustomerPricingByID(ctx context.Context, id uuid.UUID) (CustomerPricing, error)
+	GetPricingTierByID(ctx context.Context, id uuid.UUID) (PricingTier, error)
+	ListApiKeysByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerApiKey, error)
+	ListCustomerPricingByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerPricing, error)
+	ListPricingTiers(ctx context.Context) ([]PricingTier, error)
+	ListTenantCreditByTenant(ctx context.Context, tenantID uuid.UUID) (TenantCredit, error)
 	RevokeApiKey(ctx context.Context, arg RevokeApiKeyParams) error
+	UpdateCustomerPricing(ctx context.Context, arg UpdateCustomerPricingParams) (CustomerPricing, error)
+	UpdatePricingTier(ctx context.Context, arg UpdatePricingTierParams) (PricingTier, error)
 }
 
 var _ Querier = (*Queries)(nil)
