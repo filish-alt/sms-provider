@@ -5,7 +5,6 @@ import (
 	"cheche-sms-api/modules/smpp"
 	"cheche-sms-api/utils"
 
-
 	"log"
 	"os"
 	"os/signal"
@@ -14,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	swaggerFiles "github.com/swaggo/files"
-	
+
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
@@ -79,6 +78,7 @@ func main() {
 
 	// Initialize Gin
 	r := gin.Default()
+	r.Use(CORSMiddleware())
 
 	// Swagger Route
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -115,4 +115,20 @@ func main() {
 	<-quit
 	log.Println("Shutting down server...")
 	// Defers will run here in reverse order: DLR Pool Stop, Worker Pool Stop, SMPP Disconnect, Kafka Close, DB Close
+}
+
+func CORSMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
+
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+
+		c.Next()
+	}
 }
