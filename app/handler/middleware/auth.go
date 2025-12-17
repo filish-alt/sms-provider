@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"cheche-sms-api/db"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/pkg/auth"
+	"cheche-sms-api/utils"
 	"fmt"
 	"net/http"
 	"strings"
@@ -14,6 +16,7 @@ import (
 type AuthMiddleware interface {
 	ApiKeyAuth() gin.HandlerFunc
 	AuthrizationMiddleware() gin.HandlerFunc
+	RoleChecker(role string) gin.HandlerFunc
 }
 
 type authMiddleware struct {
@@ -78,6 +81,54 @@ func (a *authMiddleware) AuthrizationMiddleware() gin.HandlerFunc {
 	}
 }
 
+func (a *authMiddleware) RoleChecker(role string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		tenantIDStr, exists := c.Get("tenant_id")
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		userIDStr, exists := c.Get("user_id")
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		tenantID, err := uuid.Parse(tenantIDStr.(string))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid tenant id"})
+			return
+		}
+
+		userID, err := uuid.Parse(userIDStr.(string))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid user id"})
+			return
+		}
+
+		q := db.New(utils.DB)
+		hasRole, err := q.CheckUserRole(c.Request.Context(), db.CheckUserRoleParams{
+			UserID:   userID,
+			TenantID: tenantID,
+			Name:     role,
+		})
+
+		if err != nil {
+			fmt.Printf("Role check error: %v\n", err)
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+			return
+		}
+
+		if !hasRole {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+
+		c.Next()
+	}
+}
+
 func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 1. Check Header
@@ -115,3 +166,5 @@ func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+

@@ -200,3 +200,26 @@ func (q *Queries) DeleteUserRole(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteUserRole, id)
 	return err
 }
+
+
+const CheckUserRole = `-- name: CheckUserRole :one
+SELECT EXISTS (
+    SELECT 1 
+    FROM user_roles ur
+    JOIN roles r ON ur.role_id = r.id
+    WHERE ur.user_id = $1 AND r.tenant_id = $2 AND r.name = $3 AND ur.deleted_at IS NULL AND r.deleted_at IS NULL
+)
+`
+
+type CheckUserRoleParams struct {
+	UserID   uuid.UUID `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Name     string    `json:"name"`
+}
+
+func (q *Queries) CheckUserRole(ctx context.Context, arg CheckUserRoleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, CheckUserRole, arg.UserID, arg.TenantID, arg.Name)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
