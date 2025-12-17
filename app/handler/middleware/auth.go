@@ -2,17 +2,18 @@ package middleware
 
 import (
 	"cheche-sms-api/modules"
+	"cheche-sms-api/pkg/auth"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 )
 
 type AuthMiddleware interface {
 	ApiKeyAuth() gin.HandlerFunc
-	AuthrizationMiddleware() gin.HandlerFunc 
+	AuthrizationMiddleware() gin.HandlerFunc
 }
 
 type authMiddleware struct {
@@ -28,25 +29,53 @@ func InitAuthMiddleware(
 }
 
 func (a *authMiddleware) AuthrizationMiddleware() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        authHeader := c.GetHeader("Authorization")
-        if authHeader == "" {
-            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
-            return
-        }
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Authorization header is required"})
+			return
+		}
 
-        tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-		
-        claims, err := ParseJWT(tokenStr)
-        if err != nil {
-            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
-            return
-        }
+		parts := strings.Split(authHeader, " ")
+		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Authorization header format must be Bearer {token}"})
+			return
+		}
 
-        c.Set("tenant_id", claims.TenantID)
-        c.Set("user_id", claims.UserID)
-        c.Next()
-    }
+		tokenStr := parts[1]
+
+		claims, err := auth.ValidateToken(tokenStr)
+		if err != nil {
+			status := http.StatusUnauthorized
+			errMsg := "Invalid or expired token"
+			// Check if the error is due to the missing key specifically
+			if strings.Contains(err.Error(), "JWT secret key not configured") {
+				errMsg = "Server configuration error" // Avoid exposing internal details
+				status = http.StatusInternalServerError
+				fmt.Printf("JWTMiddleware critical error: %v\n", err) // Log the specific key error server-side
+			} else {
+				fmt.Printf("Token validation error: %v\n", err) // Log other validation errors
+			}
+			c.AbortWithStatusJSON(status, gin.H{"error": errMsg})
+			return
+		}
+
+		// Ensure it's an access token
+		if claims.TokenType != auth.AccessTokenType {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Invalid token type provided, expected access token"})
+			return
+		}
+
+		c.Set("userClaims", claims)
+		c.Set("user_id", claims.UserID.String())
+		if claims.TenantID != uuid.Nil {
+			c.Set("tenant_id", claims.TenantID.String())
+		}
+		if claims.RoleID != uuid.Nil {
+			c.Set("role_id", claims.RoleID.String())
+		}
+		c.Next()
+	}
 }
 
 func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
@@ -85,27 +114,4 @@ func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
 
 		c.Next()
 	}
-}
-
-
-type Claims struct {
-    TenantID string `json:"tenant_id"`
-    UserID   string `json:"user_id"`
-    jwt.RegisteredClaims
-}
-
-func ParseJWT(tokenStr string) (*Claims, error) {
-    token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-        return []byte("your-secret-key"), nil
-    })
-    if err != nil {
-        return nil, err
-    }
-
-    claims, ok := token.Claims.(*Claims)
-    if !ok || !token.Valid {
-        return nil, fmt.Errorf("invalid token")
-    }
-
-    return claims, nil
 }

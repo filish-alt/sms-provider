@@ -3,28 +3,34 @@ package auth
 import (
 	"bytes"
 	"cheche-sms-api/dto"
+	libauth "cheche-sms-api/pkg/auth"
+	"cheche-sms-api/repository"
 	"cheche-sms-api/utils"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
 type Service struct {
 	config *utils.Config
 	client *http.Client
+	repo   repository.Tenant
 }
 
-func NewService(cfg *utils.Config) *Service {
+func NewService(cfg *utils.Config, repo repository.Tenant) *Service {
 	return &Service{
 		config: cfg,
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 		},
+		repo: repo,
 	}
 }
 
@@ -163,6 +169,8 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 	url := fmt.Sprintf("%s/users/signin/password", s.config.AuthAPIURL)
 
 	body, err := json.Marshal(req)
+	// ... (rest unchanged until logging part)
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
@@ -197,6 +205,118 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 	var loginResp dto.AuthSigninResponse
 	if err := json.Unmarshal(respBody, &loginResp); err != nil {
 		return nil, fmt.Errorf("failed to parse login response: %w", err)
+	}
+
+	// Token Enrichment Logic
+	var userIDStr string
+	if loginResp.UserID != "" {
+		userIDStr = loginResp.UserID
+	} else {
+		// Fallback: Try to extract UserID from access_token (unverified decode if needed, or assume verified if shared secret)
+		// For now, assuming UserID is in response or we can parse it.
+		// If explicit UserID is missing, we try to parse the token.
+		// Note: utils.ParseToken uses local secret. If upstream uses different secret, this fail.
+		// We'll attempt a simple unverified parse for "sub" claim if needed.
+		parser := jwt.Parser{}
+		token, _, err := parser.ParseUnverified(loginResp.AccessToken, jwt.MapClaims{})
+		if err == nil {
+			if claims, ok := token.Claims.(jwt.MapClaims); ok {
+				if sub, ok := claims["user_id"].(string); ok {
+					userIDStr = sub
+				} else if sub, ok := claims["sub"].(string); ok {
+					userIDStr = sub
+				}
+			}
+		}
+	}
+
+	if userIDStr == "" {
+		// Cannot proceed without UserID
+		// Log warning but return original response? Or fail?
+		// User requested enrichment, so we should probably fail or return original.
+		return &loginResp, nil
+	}
+
+	authUserID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return &loginResp, nil // return original if invalid UUID
+	}
+
+	// Lookup Local User Account
+	// The UserID from Auth Service is different from Local UserAccount ID
+	userAccount, err := s.repo.GetUserAccountByAuthUserID(ctx, authUserID)
+	if err != nil {
+		// User might not be synced locally yet
+		return &loginResp, nil
+	}
+
+	// Fetch Roles using Local User ID
+	roles, err := s.repo.GetUserRolesByUserID(ctx, userAccount.ID)
+	if err != nil {
+		return &loginResp, nil
+	}
+
+	if len(roles) > 0 {
+		// Enrichment Logic
+		// Enrich Token
+		// Use the first role found (Primary role)
+		role := roles[0]
+
+		// Parse the original access token to get user details
+		// We use ParseUnverified because the upstream auth service uses a different private key
+		// than what we have configured, so ValidateToken would fail on signature check.
+		parser := jwt.Parser{}
+		upstreamClaims := jwt.MapClaims{}
+		_, _, err := parser.ParseUnverified(loginResp.AccessToken, upstreamClaims)
+		if err != nil {
+			fmt.Printf("Warning: Failed to parse upstream token: %v\n", err)
+			return &loginResp, nil
+		}
+
+		mobile, _ := upstreamClaims["mobile"].(string)
+		firstname, _ := upstreamClaims["firstname"].(string)
+		middlename, _ := upstreamClaims["middlename"].(string)
+		lastname, _ := upstreamClaims["lastname"].(string)
+
+		// Extract service_ids if present (assuming array of strings or UUIDs in JSON)
+		var serviceIDs []uuid.UUID
+		if sids, ok := upstreamClaims["service_ids"].([]interface{}); ok {
+			for _, sid := range sids {
+				if sidStr, ok := sid.(string); ok {
+					if parsed, err := uuid.Parse(sidStr); err == nil {
+						serviceIDs = append(serviceIDs, parsed)
+					}
+				}
+			}
+		}
+
+		tenantID := uuid.Nil
+		if role.TenantID != nil {
+			tenantID = *role.TenantID
+		}
+		roleID := uuid.Nil
+		if role.RoleID != nil {
+			roleID = *role.RoleID
+		}
+
+		log.Println("enriching token")
+
+		newAccessToken, err := libauth.GenerateToken(
+			authUserID,
+			mobile,
+			firstname,
+			middlename,
+			lastname,
+			serviceIDs,
+			tenantID,
+			roleID,
+			libauth.AccessTokenType,
+		)
+
+		if err == nil {
+			loginResp.AccessToken = newAccessToken
+			
+		}
 	}
 
 	return &loginResp, nil

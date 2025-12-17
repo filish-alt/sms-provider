@@ -21,4 +21,6 @@ type Tenant interface {
 	RegisterCompanyAndAdmin(ctx context.Context, tenantParams db.CreateTenantParams, userParams db.CreateUserParams) (*db.Tenant, *db.UserAccount, *db.Role, *db.UserRole, error)
 	GetTenantByName(ctx context.Context, name string) (db.Tenant, error)
 	GetTenantByID(ctx context.Context, id uuid.UUID) (db.Tenant, error)
+	GetUserRolesByUserID(ctx context.Context, userID uuid.UUID) ([]db.GetUserRolesByUserIDRow, error)
+	GetUserAccountByAuthUserID(ctx context.Context, authUserID uuid.UUID) (*db.UserAccount, error)
 }

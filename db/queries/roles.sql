@@ -32,7 +32,7 @@ INSERT INTO user_roles (
 ) RETURNING *;
 
 -- name: GetUserRolesByUserID :many
-SELECT ur.*, r.name as role_name, r.description as role_description
+SELECT ur.id, ur.user_id, ur.role_id, ur.created_at, ur.created_by, r.name as role_name, r.description as role_description, r.tenant_id
 FROM user_roles ur
 JOIN roles r ON ur.role_id = r.id
 WHERE ur.user_id = $1;

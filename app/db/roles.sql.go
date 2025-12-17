@@ -145,7 +145,7 @@ func (q *Queries) CreateUserRole(ctx context.Context, arg CreateUserRoleParams) 
 }
 
 const getUserRolesByUserID = `-- name: GetUserRolesByUserID :many
-SELECT ur.id, ur.user_id, ur.role_id, ur.created_at, ur.created_by, r.name as role_name, r.description as role_description
+SELECT ur.id, ur.user_id, ur.role_id, ur.created_at, ur.created_by, r.name as role_name, r.description as role_description, r.tenant_id
 FROM user_roles ur
 JOIN roles r ON ur.role_id = r.id
 WHERE ur.user_id = $1
@@ -159,6 +159,7 @@ type GetUserRolesByUserIDRow struct {
 	CreatedBy       *uuid.UUID `json:"created_by"`
 	RoleName        string     `json:"role_name"`
 	RoleDescription *string    `json:"role_description"`
+	TenantID        *uuid.UUID `json:"tenant_id"`
 }
 
 func (q *Queries) GetUserRolesByUserID(ctx context.Context, userID *uuid.UUID) ([]GetUserRolesByUserIDRow, error) {
@@ -178,6 +179,7 @@ func (q *Queries) GetUserRolesByUserID(ctx context.Context, userID *uuid.UUID) (
 			&i.CreatedBy,
 			&i.RoleName,
 			&i.RoleDescription,
+			&i.TenantID,
 		); err != nil {
 			return nil, err
 		}

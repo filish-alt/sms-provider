@@ -70,8 +70,11 @@ func InitAuth(router *gin.Engine, authSvc *auth.Service) {
 
 // InitApp initializes all application modules.
 func InitApp(router *gin.Engine, smppService *smpp.SMPPService, cfg *utils.Config) {
-	// Initialize Shared Auth Service
-	authSvc := auth.NewService(cfg)
+	// Initialize Tenant Repository first
+	tenantRepo := repoRegistration.NewTenantRepository()
+
+	// Initialize Shared Auth Service with Repo
+	authSvc := auth.NewService(cfg, tenantRepo)
 
 	// API Group for authorized routes
 	apiGroup := router.Group("")
@@ -80,7 +83,10 @@ func InitApp(router *gin.Engine, smppService *smpp.SMPPService, cfg *utils.Confi
 	InitMessage(apiGroup, apiKeyModule.AuthMiddleware, smppService, cfg)
 
 	// Tenant Routes (typically public)
-	InitTenant(router, authSvc)
+	// Re-use authSvc and create dedicated tenant modules
+	tenantService := tenant.NewService(tenantRepo, authSvc)
+	tenantHandler := handlerRegistration.NewHandler(tenantService)
+	routeRegistration.RegisterRoutes(router, tenantHandler)
 
 	// Auth Routes
 	InitAuth(router, authSvc)

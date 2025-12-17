@@ -92,3 +92,22 @@ func (r *tenantRepository) GetTenantByName(ctx context.Context, name string) (db
 func (r *tenantRepository) GetTenantByID(ctx context.Context, id uuid.UUID) (db.Tenant, error) {
 	return r.queries.GetTenantByID(ctx, id)
 }
+
+func (r *tenantRepository) GetUserRolesByUserID(ctx context.Context, userID uuid.UUID) ([]db.GetUserRolesByUserIDRow, error) {
+	return r.queries.GetUserRolesByUserID(ctx, &userID)
+}
+
+func (r *tenantRepository) GetUserAccountByAuthUserID(ctx context.Context, authUserID uuid.UUID) (*db.UserAccount, error) {
+	query := `SELECT id, tenant_id, user_id FROM user_accounts WHERE user_id = $1 LIMIT 1`
+	row := r.pool.QueryRow(ctx, query, authUserID)
+	var i db.UserAccount
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &i, nil
+}
