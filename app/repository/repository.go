@@ -28,7 +28,17 @@ type CustomerPricing interface {
 	GetCustomerPricingByID(ctx context.Context, id uuid.UUID) (db.CustomerPricing, error)
 	ListCustomerPricingByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]db.CustomerPricing, error)
 	UpdateCustomerPricing(ctx context.Context, arg db.UpdateCustomerPricingParams) (db.CustomerPricing, error)
-	AddTenantCredit(ctx context.Context, arg db.CreateTenantCreditParams) (db.TenantCredit, error)
+	CreatTenantCredit(ctx context.Context, arg db.CreateTenantCreditParams) (db.TenantCredit, error)
+	// Credits
+	GetTenantCredits(ctx context.Context, tenantID uuid.UUID) (db.TenantCredit, error)
+	AddTenantCredits(ctx context.Context, arg db.AddTenantCreditsParams) (db.TenantCredit, error)
+	DeductTenantCredits(ctx context.Context, arg db.DeductTenantCreditsParams) (db.TenantCredit, error)
+}
 
-
+type Webhook interface {
+	CreateWebhook(ctx context.Context, arg db.CreateWebhookParams) (db.Webhook, error)
+	ListWebhooksByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]db.Webhook, error)
+	GetWebhookByID(ctx context.Context, id uuid.UUID) (db.Webhook, error)
+	UpdateWebhook(ctx context.Context, arg db.UpdateWebhookParams) (db.Webhook, error)
+	DeleteWebhook(ctx context.Context, id uuid.UUID) error
 }

@@ -26,6 +26,12 @@ import (
 	"cheche-sms-api/modules/customerpricing"
 	repoCustomerPricing "cheche-sms-api/repository/customer_pricing"
 	routeCustomerPricing "cheche-sms-api/route/customerpricing"
+	
+	// Webhooks
+	handlerWebhook "cheche-sms-api/handler/webhook"
+	"cheche-sms-api/modules/webhook"
+	repoWebhook "cheche-sms-api/repository/webhook"
+	routeWebhook "cheche-sms-api/route/webhook"
 
 	"github.com/gin-gonic/gin"
 )
@@ -60,8 +66,9 @@ func InitBilling(router *gin.RouterGroup, authMiddleware middleware.AuthMiddlewa
 
 func InitMessage(router *gin.RouterGroup, authMiddleware middleware.AuthMiddleware, smppService *smpp.SMPPService, cfg *utils.Config) {
 	messageRepo := repoMessage.NewMessageRepository()
-
-	messageService := message.NewService(messageRepo, smppService, cfg)
+	billingRepo := repoBilling.NewBillingRepository()
+    customerPricingRepo := repoCustomerPricing.NewBillingRepository()
+	messageService := message.NewService(messageRepo,customerPricingRepo, billingRepo, smppService, cfg)
 
 	messageHandler := handlerMessage.NewMessageHandler(messageService)
 
@@ -84,4 +91,12 @@ func InitApp(router *gin.RouterGroup, smppService *smpp.SMPPService, cfg *utils.
 	InitMessage(router, apiKeyModule.AuthMiddleware, smppService, cfg)
 	InitBilling(router, apiKeyModule.AuthMiddleware)
 	InitCustomerPricing(router, apiKeyModule.AuthMiddleware)
+	InitWebhook(router, apiKeyModule.AuthMiddleware)
+}
+
+func InitWebhook(router *gin.RouterGroup, authMiddleware middleware.AuthMiddleware) {
+	webhookRepo := repoWebhook.NewWebhookRepository()
+	webhookService := webhook.NewService(webhookRepo)
+	webhookHandler := handlerWebhook.NewHandler(webhookService)
+	routeWebhook.InitRoute(router, webhookHandler, authMiddleware)
 }

@@ -32,7 +32,6 @@ func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, re
 		return nil, fmt.Errorf("invalid tenant id")
 	}
 
-	// 1. Get the Pricing Tier
 	price, err := s.billingRepo.GetPricingTierByID(ctx, req.PricingTierID)
 	if err != nil {
 		return nil, fmt.Errorf("pricing tier not found")
@@ -42,12 +41,9 @@ func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, re
    totalPriceDecimal := price.RatePerSegment.Mul(smsCount)
    totalPriceInt := totalPriceDecimal.Round(0).IntPart()
 
-  
-	// 2. Create Customer Pricing Record
 	pricingParams := db.CreateCustomerPricingParams{
 		TenantID:           utils.UuidToNull(tenantUuid),
 		PricingMethod:      db.PricingMethodSubscription,
-		SubscriptionPlanID: utils.UuidToNull(req.PricingTierID),
 		PricingTierID:      utils.UuidToNull(req.PricingTierID),
 		Status:             "Active",
 		EffectiveStart:     time.Now(),
@@ -60,8 +56,8 @@ func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, re
 		return nil, err
 	}
 
-	// 3. Add Credits to Tenant Balance
-	_, err = s.customerPricingRepo.AddTenantCredit(ctx, db.CreateTenantCreditParams{
+	// Add Credits to Tenant Balance
+	_, err = s.customerPricingRepo.CreatTenantCredit(ctx, db.CreateTenantCreditParams{
 		TenantID:         tenantUuid,
 		AvailableCredits: int64(req.NumberSMS),
 		LastUpdatedAt:    time.Now(),
@@ -71,7 +67,7 @@ func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, re
 	}
 
 	return &dto.CustomerPricingResponse{
-		RecordID:       record.ID,
+		ID:       record.ID,
 		TenantID:       tenantUuid,
 		PricingTierID:  req.PricingTierID,
 		Status:         record.Status,
@@ -92,7 +88,7 @@ func (s *Service) GetCustomerPricingByID(ctx context.Context, id string) (*dto.C
 		return &dto.CustomerPricingResponse{}, err
 	}
 	return &dto.CustomerPricingResponse{
-		RecordID:       row.ID,
+		ID:       row.ID,
 		TenantID:       row.TenantID.UUID,
 		PricingTierID:  row.PricingTierID.UUID,
 		Status:         row.Status,
@@ -120,7 +116,6 @@ func (s *Service) ListByTenant(ctx context.Context, tenantID string) ([]dto.Cust
 			ID:                 r.ID,
 			TenantID:           r.TenantID.UUID,
 			PricingMethod:      dto.PricingMethod(r.PricingMethod),
-			SubscriptionPlanID: r.SubscriptionPlanID.UUID,
 			PricingTierID:      r.PricingTierID.UUID,
 			Status:             r.Status,
 			EffectiveStart:     r.EffectiveStart,
@@ -156,7 +151,6 @@ func (s *Service) Update(
 	return dto.CustomerPricing{
 		ID:                 row.ID,
 		PricingMethod:      dto.PricingMethod(row.PricingMethod),
-		SubscriptionPlanID: row.SubscriptionPlanID.UUID,
 		PricingTierID:      row.PricingTierID.UUID,
 		NumberSMS:          row.NumberSms,
 		TotalPrice:         row.TotalPrice,

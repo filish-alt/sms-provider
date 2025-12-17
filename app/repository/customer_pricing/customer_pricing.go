@@ -35,6 +35,21 @@ func (r *customerPricingRep) UpdateCustomerPricing(ctx context.Context, arg db.U
 	return r.q.UpdateCustomerPricing(ctx, arg)
 }
 
-func (r *customerPricingRep) AddTenantCredit(ctx context.Context, arg db.CreateTenantCreditParams) (db.TenantCredit, error) {
+
+//tenant credit
+func (r *customerPricingRep) CreatTenantCredit(ctx context.Context, arg db.CreateTenantCreditParams) (db.TenantCredit, error) {
 	return r.q.CreateTenantCredit(ctx, arg)
+}
+
+
+func (r *customerPricingRep) GetTenantCredits(ctx context.Context, tenantID uuid.UUID) (db.TenantCredit, error) {
+	return r.q.GetTenantCredits(ctx, tenantID)
+}
+
+func (r *customerPricingRep) AddTenantCredits(ctx context.Context, arg db.AddTenantCreditsParams) (db.TenantCredit, error) {
+	return r.q.AddTenantCredits(ctx, arg)
+}
+
+func (r *customerPricingRep) DeductTenantCredits(ctx context.Context, arg db.DeductTenantCreditsParams) (db.TenantCredit, error) {
+	return r.q.DeductTenantCredits(ctx, arg)
 }

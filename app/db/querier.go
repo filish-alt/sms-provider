@@ -11,23 +11,30 @@ import (
 )
 
 type Querier interface {
+	AddTenantCredits(ctx context.Context, arg AddTenantCreditsParams) (TenantCredit, error)
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error)
 	CreateCustomerPricing(ctx context.Context, arg CreateCustomerPricingParams) (CustomerPricing, error)
 	CreatePricingTier(ctx context.Context, arg CreatePricingTierParams) (PricingTier, error)
 	CreateTenantCredit(ctx context.Context, arg CreateTenantCreditParams) (TenantCredit, error)
+	CreateWebhook(ctx context.Context, arg CreateWebhookParams) (Webhook, error)
+	DeductTenantCredits(ctx context.Context, arg DeductTenantCreditsParams) (TenantCredit, error)
 	DeleteCustomerPricing(ctx context.Context, id uuid.UUID) error
 	DeletePricingTier(ctx context.Context, id uuid.UUID) error
+	DeleteWebhook(ctx context.Context, id uuid.UUID) error
 	GetApiKeyByHash(ctx context.Context, keyHash string) (CustomerApiKey, error)
 	GetApiKeyByID(ctx context.Context, id uuid.UUID) (CustomerApiKey, error)
 	GetCustomerPricingByID(ctx context.Context, id uuid.UUID) (CustomerPricing, error)
 	GetPricingTierByID(ctx context.Context, id uuid.UUID) (PricingTier, error)
+	GetTenantCredits(ctx context.Context, tenantID uuid.UUID) (TenantCredit, error)
+	GetWebhookByID(ctx context.Context, id uuid.UUID) (Webhook, error)
 	ListApiKeysByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerApiKey, error)
 	ListCustomerPricingByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerPricing, error)
 	ListPricingTiers(ctx context.Context) ([]PricingTier, error)
-	ListTenantCreditByTenant(ctx context.Context, tenantID uuid.UUID) (TenantCredit, error)
+	ListWebhooksByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]Webhook, error)
 	RevokeApiKey(ctx context.Context, arg RevokeApiKeyParams) error
 	UpdateCustomerPricing(ctx context.Context, arg UpdateCustomerPricingParams) (CustomerPricing, error)
 	UpdatePricingTier(ctx context.Context, arg UpdatePricingTierParams) (PricingTier, error)
+	UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (Webhook, error)
 }
 
 var _ Querier = (*Queries)(nil)

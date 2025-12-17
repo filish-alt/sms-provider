@@ -234,7 +234,9 @@ CREATE TABLE public.customer_pricing (
     subscription_plan_id uuid,
     pricing_tier_id uuid,
     status text DEFAULT 'Active'::text NOT NULL,
-    effective_start timestamp with time zone DEFAULT now() NOT NULL
+    effective_start timestamp with time zone DEFAULT now() NOT NULL,
+    number_sms integer NOT NULL,
+    total_price integer NOT NULL
 );
 
 
@@ -524,6 +526,17 @@ CREATE TABLE public.subscription_plans (
     monthly_fee numeric NOT NULL,
     monthly_credits integer NOT NULL,
     overage_rate numeric
+);
+
+
+--
+-- Name: tenant_credits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tenant_credits (
+    tenant_id uuid NOT NULL,
+    available_credits bigint DEFAULT 0 NOT NULL,
+    last_updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -839,6 +852,14 @@ ALTER TABLE ONLY public.subscription_plans
 
 
 --
+-- Name: tenant_credits tenant_credits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_credits
+    ADD CONSTRAINT tenant_credits_pkey PRIMARY KEY (tenant_id);
+
+
+--
 -- Name: tenant_gateways tenant_gateways_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -917,6 +938,13 @@ CREATE INDEX idx_rate_limit_lookup ON public.sms_rate_counters USING btree (tena
 
 
 --
+-- Name: idx_tenant_credits_available; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tenant_credits_available ON public.tenant_credits USING btree (available_credits);
+
+
+--
 -- Name: audit_logs audit_logs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -970,6 +998,14 @@ ALTER TABLE ONLY public.customer_pricing
 
 ALTER TABLE ONLY public.delivery_reports
     ADD CONSTRAINT delivery_reports_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.messages(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_credits fk_tenant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_credits
+    ADD CONSTRAINT fk_tenant FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --

@@ -5,7 +5,8 @@ import (
 	"cheche-sms-api/model"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/modules/smpp"
-	repository "cheche-sms-api/repository/message"
+	"cheche-sms-api/repository" // Import repository package
+	repositoryMessage "cheche-sms-api/repository/message"
 	"cheche-sms-api/utils"
 	"context"
 	"fmt"
@@ -16,15 +17,19 @@ import (
 
 // Service handles message business logic
 type Service struct {
-	repo        *repository.MessageRepository
+	repo        *repositoryMessage.MessageRepository
+	billingRepo repository.Billing
+	customerCredit  repository.CustomerPricing
 	smppService *smpp.SMPPService
 	config      *utils.Config
 }
 
 // NewService creates a new message service
-func NewService(repo *repository.MessageRepository, smppService *smpp.SMPPService, config *utils.Config) modules.Message {
+func NewService(repo *repositoryMessage.MessageRepository,customerCredit  repository.CustomerPricing, billingRepo repository.Billing, smppService *smpp.SMPPService, config *utils.Config) modules.Message {
 	return &Service{
 		repo:        repo,
+		customerCredit: customerCredit,
+		billingRepo: billingRepo,
 		smppService: smppService,
 		config:      config,
 	}
@@ -38,6 +43,24 @@ func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, re
 	// Detect encoding and calculate segments
 	encoding := smpp.DetectEncoding(req.Body)
 	segments := smpp.CalculateSegments(req.Body, encoding)
+
+	// BILLING: Check Balance (No Deduction)
+	tenantUUID, err := uuid.Parse(tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid tenant ID")
+	}
+
+	credits, err := s.customerCredit.GetTenantCredits(ctx, tenantUUID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check credits: %v", err)
+	}
+
+	if credits.AvailableCredits < int64(segments) {
+		return &dto.SendMessageResponse{
+			Success: false,
+			Error:   "Insufficient credits",
+		}, nil
+	}
 
 	// Create message record
 	msg := &model.Messages{
@@ -72,7 +95,7 @@ func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, re
 		CreatedAt:   time.Now(),
 	}
 
-	_, err := s.smppService.QueueMessage(ctx, outboundMsg)
+	_, err = s.smppService.QueueMessage(ctx, outboundMsg)
 	if err != nil {
 		// Update status to failed
 		s.repo.UpdateStatus(ctx, msgID, "Failed")

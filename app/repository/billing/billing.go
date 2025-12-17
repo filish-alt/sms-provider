@@ -19,7 +19,7 @@ func NewBillingRepository() repository.Billing {
 	}
 }
 
-// Pricing Tiers
+
 
 func (r *billingRepository) ListPricingTiers(ctx context.Context) ([]db.PricingTier, error) {
 	return r.q.ListPricingTiers(ctx)
@@ -40,6 +40,7 @@ func (r *billingRepository) UpdatePricingTier(ctx context.Context, arg db.Update
 func (r *billingRepository) DeletePricingTier(ctx context.Context, id uuid.UUID) error {
 	return r.q.DeletePricingTier(ctx, id)
 }
+
 
 
 

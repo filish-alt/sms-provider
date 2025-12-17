@@ -34,3 +34,11 @@ type CustomerPricing interface {
 	ListByTenant(ctx context.Context, tenantID string) ([]dto.CustomerPricing, error)
 	Update(ctx context.Context, id string, input dto.UpdateCustomerPricingInput) (dto.CustomerPricing, error)
 }
+
+type Webhook interface {
+	CreateWebhook(ctx context.Context, tenantID string, req *dto.CreateWebhookRequest) (*dto.WebhookResponse, error)
+	ListWebhooks(ctx context.Context, tenantID string) ([]dto.WebhookResponse, error)
+	GetWebhook(ctx context.Context, tenantID, webhookID string) (*dto.WebhookResponse, error)
+	UpdateWebhook(ctx context.Context, tenantID, webhookID string, req *dto.UpdateWebhookRequest) (*dto.WebhookResponse, error)
+	DeleteWebhook(ctx context.Context, tenantID, webhookID string) error
+}

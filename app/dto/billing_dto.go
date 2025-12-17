@@ -21,7 +21,7 @@ type CustomerPricingRequest struct {
 	PricingTierID uuid.UUID     `json:"pricing_tier_id" binding:"required"`
 	PaymentMethod PricingMethod `json:"payment_method" binding:"omitempty"`
 	NumberSMS     int32         `json:"number_sms" binding:"required"`
-	TotalPrice    int32         `json:"total_price" binding:"required"`
+	TotalPrice    int32         `json:"total_price"`
 }
 type CustomerPricing struct {
 	ID                 uuid.UUID
@@ -36,7 +36,7 @@ type CustomerPricing struct {
 }
 
 type CustomerPricingResponse struct {
-	RecordID       uuid.UUID `json:"record_id"`
+	ID             uuid.UUID `json:"ID"`
 	TenantID       uuid.UUID `json:"tenant_id"`
 	PricingTierID  uuid.UUID `json:"pricing_tier_id"`
 	Status         string    `json:"status"`

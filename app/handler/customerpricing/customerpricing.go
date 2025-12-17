@@ -19,6 +19,20 @@ func NewHandler(service modules.CustomerPricing) handler.CustomerPricing {
 	}
 }
 
+// CreateCustomerPricing creates a new customer pricing
+// @Summary Create Customer Pricing
+// @Description Assign a pricing plan to a customer
+// @Tags CustomerPricing
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param tenantId path string true "Tenant ID"
+// @Param request body dto.CustomerPricingRequest true "Customer Pricing Request"
+// @Success 200 {object} dto.CustomerPricingResponse
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /billing/customer-pricing/{tenantId} [post]
 func (h *customerPricingHandler) CreateCustomerPricing(c *gin.Context) {
 	var req *dto.CustomerPricingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -26,7 +40,7 @@ func (h *customerPricingHandler) CreateCustomerPricing(c *gin.Context) {
 		return
 	}
 
-	tenantID := c.GetString("tenantId")
+	tenantID := c.Param("tenantId")
 	if tenantID == "" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 	}
@@ -40,6 +54,19 @@ func (h *customerPricingHandler) CreateCustomerPricing(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
+// UpdateCustomerPricing updates an existing customer pricing
+// @Summary Update Customer Pricing
+// @Description Update customer pricing details
+// @Tags CustomerPricing
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param id path string true "Customer Pricing ID"
+// @Param request body dto.UpdateCustomerPricingInput true "Update Request"
+// @Success 200 {object} dto.CustomerPricing
+// @Failure 400 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /billing/customer-pricing/{id} [put]
 func (h *customerPricingHandler) UpdateCustomerPricing(c *gin.Context) {
 	id := c.Param("id")
 	var req dto.UpdateCustomerPricingInput
@@ -59,6 +86,16 @@ func (h *customerPricingHandler) UpdateCustomerPricing(c *gin.Context) {
 
 }
 
+// GetCustomerPricingByID returns a specific customer pricing
+// @Summary Get Customer Pricing
+// @Description Get details of a specific customer pricing
+// @Tags CustomerPricing
+// @Produce json
+// @Security ApiKeyAuth
+// @Param id path string true "Customer Pricing ID"
+// @Success 200 {object} dto.CustomerPricingResponse
+// @Failure 500 {object} map[string]string
+// @Router /billing/customer-pricing/{id} [get]
 func (h *customerPricingHandler) GetCustomerPricingByID(c *gin.Context) {
 	id := c.Param("id")
 
@@ -73,6 +110,16 @@ func (h *customerPricingHandler) GetCustomerPricingByID(c *gin.Context) {
 
 }
 
+// ListCustomerPricing returns all customer pricing for a tenant
+// @Summary List Customer Pricing
+// @Description Get all pricing plans for a tenant
+// @Tags CustomerPricing
+// @Produce json
+// @Security ApiKeyAuth
+// @Param tenant-id path string true "Tenant ID"
+// @Success 200 {array} dto.CustomerPricing
+// @Failure 500 {object} map[string]string
+// @Router /billing/customer-pricing/tenant/{tenant-id} [get]
 func (h *customerPricingHandler) ListCustomerPricing(c *gin.Context) {
 	tenantId := c.Param("tenant-id")
 	resp, err := h.service.ListByTenant(c.Request.Context(), tenantId)

@@ -22,25 +22,42 @@ sql:
         emit_all_enum_values: true
 
         overrides:
-          - column: "*.created_at"
+          - db_type: "timestamptz"
             go_type: "time.Time"
-          - column: "*.updated_at"
+          - db_type: "timestamptz"
             go_type: "time.Time"
-          - column: "*.expires_at"
+            nullable: true
+          - db_type: "pg_catalog.timestamptz"
             go_type: "time.Time"
-          - column: "*.rotated_at"
+          - db_type: "pg_catalog.timestamptz"
             go_type: "time.Time"
-          - column: "*.revoked_at"
-            go_type: "time.Time"
+            nullable: true
           - column: "*.id"
             go_type: "github.com/google/uuid.UUID"
-          - column: "*.tenant_id"
+        
+          - db_type: "uuid"
+            go_type: "github.com/google/uuid.NullUUID"
+            nullable: true
+
+          - db_type: "pg_catalog.jsonb"
+            go_type:
+               import: "github.com/jackc/pgx/v5/pgtype"
+               type: "JSONB"
+
+
+      
+
+
+          - db_type: "uuid"
             go_type: "github.com/google/uuid.UUID"
-          - column: "*.user_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "*.created_by"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "*.deleted_by"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "*.updated_by"
-            go_type: "github.com/google/uuid.UUID"
+            
+          - db_type: "pg_catalog.numeric"
+            go_type: "github.com/shopspring/decimal.NullDecimal"
+            nullable: true
+          - db_type: "pg_catalog.numeric"
+            go_type: "github.com/shopspring/decimal.Decimal"
+            
+
+ 
+
+    

@@ -1,6 +1,8 @@
 package smpp
 
 import (
+	"cheche-sms-api/repository"
+	message "cheche-sms-api/repository/message"
 	"cheche-sms-api/utils"
 	"context"
 	"fmt"
@@ -61,6 +63,9 @@ type SMPPService struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	wg         sync.WaitGroup
+	msgRepo     message.MessageRepository
+	creditRepo  repository.CustomerPricing
+	webhookRepo repository.Webhook
 }
 
 // SMPPPool manages a pool of SMPP connections
@@ -81,7 +86,7 @@ type SMPPConnection struct {
 }
 
 // NewSMPPService creates a new SMPP service instance
-func NewSMPPService(config *utils.Config) *SMPPService {
+func NewSMPPService(config *utils.Config, billingRepo repository.Billing, msgRepo message.MessageRepository, creditRepo repository.CustomerPricing, webhookRepo repository.Webhook) *SMPPService {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	return &SMPPService{
@@ -90,8 +95,29 @@ func NewSMPPService(config *utils.Config) *SMPPService {
 			connections: make([]*SMPPConnection, 0, config.SMPPPoolSize),
 			config:      config,
 		},
-		ctx:    ctx,
-		cancel: cancel,
+		// billingRepo not used in struct? It was used in main.go but maybe not needed in struct?
+		// Wait, previous context showed I added billingRepo to struct but the view_file output didn't show it in the struct definition in lines 59-68.
+		// Ah, in step 504 and 506 I added it. But user edits might have changed it.
+		// The current `view_file` (Step 656) lines 66-67 show:
+		// 66: 	msgRepo     message.MessageRepository
+		// 67: 	creditRepo  repository.CustomerPricing
+		// It seems `billingRepo` is NOT in the struct anymore?
+		// User's edit in Step 585/591 might have removed/renamed things.
+		// I will stick to what is in the constructor arguments I just updated. 
+		// If I update constructor to take `billingRepo`, I should use it or remove it.
+		// Let's check if `billingRepo` is actually used. The user's code passed it to `NewService` in `message` module.
+		// In `smpp` module, we used `billingRepo` for `DeductTenantCredits`.
+		// But in Step 586 user switched to using `creditRepo.DeductTenantCredits`.
+		// So `billingRepo` might be redundant here if `creditRepo` (CustomerPricing) has `DeductTenantCredits`.
+		// `CustomerPricing` interface has `DeductTenantCredits` (Step 583).
+		// So I should probably remove `billingRepo` from constructor if it's unused, OR just ignore it.
+		// BUT I just updated the signature to include `billingRepo`.
+		// Let's just set the fields that exist.
+		msgRepo:     msgRepo,
+		creditRepo:  creditRepo,
+		webhookRepo: webhookRepo,
+		ctx:         ctx,
+		cancel:      cancel,
 	}
 }
 

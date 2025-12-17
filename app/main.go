@@ -2,14 +2,21 @@ package main
 
 import (
 	"cheche-sms-api/initiator"
-	"cheche-sms-api/modules/smpp"
+	repoBilling "cheche-sms-api/repository/billing"
+	repoCustomerPricing "cheche-sms-api/repository/customer_pricing"
+	repoMessage "cheche-sms-api/repository/message"
+	repoWebhook "cheche-sms-api/repository/webhook"
 	"cheche-sms-api/utils"
+	"cheche-sms-api/modules/smpp"
 
 
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
+	"context"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -54,8 +61,14 @@ func main() {
 	utils.InitKafka()
 	defer utils.CloseKafka()
 
+	// Initialize Repositories for SMPP Service
+	billingRepo := repoBilling.NewBillingRepository()
+	messageRepo := repoMessage.NewMessageRepository()
+	creditRepo := repoCustomerPricing.NewBillingRepository()
+	webhookRepo := repoWebhook.NewWebhookRepository()
+
 	// Initialize SMPP Service
-	smppService := smpp.NewSMPPService(cfg)
+	smppService := smpp.NewSMPPService(cfg, billingRepo, *messageRepo, creditRepo, webhookRepo)
 	// Set the DLR handler to queue messages to Kafka
 	smppService.SetDLRHandler(smppService.ProducerDLRHandler)
 	
@@ -105,15 +118,35 @@ func main() {
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8000"
+	}
+
+	srv := &http.Server{
+		Addr:    ":" + port,
+		Handler: r,
+	}
+
 	go func() {
-		port := os.Getenv("PORT")
-		if port == "" {
-			port = "8000"
-		}
-		if err := r.Run(":" + port); err != nil {
-			log.Fatalf("Server failed to start: %v", err)
+		// service connections
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("listen: %s\n", err)
 		}
 	}()
+
+	<-quit
+	log.Println("Shutting down server...")
+
+	// The context is used to inform the server it has 5 seconds to finish
+	// the request it is currently handling
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatal("Server forced to shutdown: ", err)
+	}
+
+	log.Println("Server exiting")
 
 	<-quit
 	log.Println("Shutting down server...")
