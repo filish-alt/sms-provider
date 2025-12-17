@@ -7,9 +7,200 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const createRole = `-- name: CreateRole :one
+INSERT INTO roles (
+    id,
+    tenant_id,
+    name,
+    description,
+    created_at,
+    created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+) RETURNING id, tenant_id, name, description, created_at, created_by
+`
+
+type CreateRoleParams struct {
+	ID          uuid.UUID  `json:"id"`
+	TenantID    *uuid.UUID `json:"tenant_id"`
+	Name        string     `json:"name"`
+	Description *string    `json:"description"`
+	CreatedAt   time.Time  `json:"created_at"`
+	CreatedBy   *uuid.UUID `json:"created_by"`
+}
+
+func (q *Queries) CreateRole(ctx context.Context, arg CreateRoleParams) (Role, error) {
+	row := q.db.QueryRow(ctx, createRole,
+		arg.ID,
+		arg.TenantID,
+		arg.Name,
+		arg.Description,
+		arg.CreatedAt,
+		arg.CreatedBy,
+	)
+	var i Role
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Description,
+		&i.CreatedAt,
+		&i.CreatedBy,
+	)
+	return i, err
+}
+
+const getRoleByTenantAndName = `-- name: GetRoleByTenantAndName :one
+SELECT id, tenant_id, name, description, created_at, created_by FROM roles
+WHERE tenant_id = $1 AND name = $2
+LIMIT 1
+`
+
+type GetRoleByTenantAndNameParams struct {
+	TenantID *uuid.UUID `json:"tenant_id"`
+	Name     string     `json:"name"`
+}
+
+func (q *Queries) GetRoleByTenantAndName(ctx context.Context, arg GetRoleByTenantAndNameParams) (Role, error) {
+	row := q.db.QueryRow(ctx, getRoleByTenantAndName, arg.TenantID, arg.Name)
+	var i Role
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Description,
+		&i.CreatedAt,
+		&i.CreatedBy,
+	)
+	return i, err
+}
+
+const getRoleByID = `-- name: GetRoleByID :one
+SELECT id, tenant_id, name, description, created_at, created_by FROM roles
+WHERE id = $1
+LIMIT 1
+`
+
+func (q *Queries) GetRoleByID(ctx context.Context, id uuid.UUID) (Role, error) {
+	row := q.db.QueryRow(ctx, getRoleByID, id)
+	var i Role
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Description,
+		&i.CreatedAt,
+		&i.CreatedBy,
+	)
+	return i, err
+}
+
+const createUserRole = `-- name: CreateUserRole :one
+INSERT INTO user_roles (
+    id,
+    user_id,
+    role_id,
+    created_at,
+    created_by
+) VALUES (
+    $1, $2, $3, $4, $5
+) RETURNING id, user_id, role_id, created_at, created_by
+`
+
+type CreateUserRoleParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    *uuid.UUID `json:"user_id"`
+	RoleID    *uuid.UUID `json:"role_id"`
+	CreatedAt time.Time  `json:"created_at"`
+	CreatedBy *uuid.UUID `json:"created_by"`
+}
+
+func (q *Queries) CreateUserRole(ctx context.Context, arg CreateUserRoleParams) (UserRole, error) {
+	row := q.db.QueryRow(ctx, createUserRole,
+		arg.ID,
+		arg.UserID,
+		arg.RoleID,
+		arg.CreatedAt,
+		arg.CreatedBy,
+	)
+	var i UserRole
+	var roleID pgtype.UUID
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&roleID,
+		&i.CreatedAt,
+		&i.CreatedBy,
+	)
+	if roleID.Valid {
+		i.RoleID = roleID
+	}
+	return i, err
+}
+
+const getUserRolesByUserID = `-- name: GetUserRolesByUserID :many
+SELECT ur.id, ur.user_id, ur.role_id, ur.created_at, ur.created_by, r.name as role_name, r.description as role_description, r.tenant_id
+FROM user_roles ur
+JOIN roles r ON ur.role_id = r.id
+WHERE ur.user_id = $1
+`
+
+type GetUserRolesByUserIDRow struct {
+	ID              uuid.UUID  `json:"id"`
+	UserID          *uuid.UUID `json:"user_id"`
+	RoleID          *uuid.UUID `json:"role_id"`
+	CreatedAt       time.Time  `json:"created_at"`
+	CreatedBy       *uuid.UUID `json:"created_by"`
+	RoleName        string     `json:"role_name"`
+	RoleDescription *string    `json:"role_description"`
+	TenantID        *uuid.UUID `json:"tenant_id"`
+}
+
+func (q *Queries) GetUserRolesByUserID(ctx context.Context, userID *uuid.UUID) ([]GetUserRolesByUserIDRow, error) {
+	rows, err := q.db.Query(ctx, getUserRolesByUserID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUserRolesByUserIDRow
+	for rows.Next() {
+		var i GetUserRolesByUserIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.RoleID,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.RoleName,
+			&i.RoleDescription,
+			&i.TenantID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteUserRole = `-- name: DeleteUserRole :exec
+DELETE FROM user_roles
+WHERE id = $1
+`
+
+func (q *Queries) DeleteUserRole(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserRole, id)
+	return err
+}
+
 
 const CheckUserRole = `-- name: CheckUserRole :one
 SELECT EXISTS (

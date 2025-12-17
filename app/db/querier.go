@@ -13,8 +13,12 @@ import (
 type Querier interface {
 	CheckUserRole(ctx context.Context, arg CheckUserRoleParams) (bool, error)
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error)
+	CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (UserAccount, error)
 	GetApiKeyByHash(ctx context.Context, keyHash string) (CustomerApiKey, error)
 	GetApiKeyByID(ctx context.Context, id uuid.UUID) (CustomerApiKey, error)
+	GetTenantByID(ctx context.Context, id uuid.UUID) (Tenant, error)
+	GetTenantByName(ctx context.Context, name string) (Tenant, error)
 	ListApiKeysByTenant(ctx context.Context, tenantID uuid.UUID) ([]CustomerApiKey, error)
 	RevokeApiKey(ctx context.Context, arg RevokeApiKeyParams) error
 }

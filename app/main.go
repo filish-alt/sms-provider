@@ -94,12 +94,9 @@ func main() {
 
 
 	// Register API routes
-	api := r.Group("/api/v1")
-	{
-		// Initialize Application Modules (API Key, Message, etc.)
-		initiator.InitApp(api, smppService, cfg)
-		
-	}
+	// Register API routes
+	// Initialize Application Modules (API Key, Message, etc.)
+	initiator.InitApp(r, smppService, cfg)
 
 	// Graceful shutdown handling
 	quit := make(chan os.Signal, 1)
