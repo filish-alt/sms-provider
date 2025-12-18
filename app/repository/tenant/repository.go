@@ -46,7 +46,7 @@ func (r *tenantRepository) RegisterCompanyAndAdmin(ctx context.Context, tenantPa
 	}
 
 	// 2. Create User
-	userParams.TenantID = tenant.ID
+	userParams.TenantID = utils.UuidToNull(tenant.ID)
 	user, err := qtx.CreateUser(ctx, userParams)
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -56,11 +56,11 @@ func (r *tenantRepository) RegisterCompanyAndAdmin(ctx context.Context, tenantPa
 	description := "Administrator role with full permissions"
 	role, err := qtx.CreateRole(ctx, db.CreateRoleParams{
 		ID:          uuid.New(),
-		TenantID:    &tenant.ID,
+		TenantID:   utils.UuidToNull(tenant.ID),
 		Name:        "admin",
 		Description: &description,
 		CreatedAt:   tenant.CreatedAt,
-		CreatedBy:   &user.ID, // Set to the newly created local user ID
+		CreatedBy:   utils.UuidToNull(user.ID), // Set to the newly created local user ID
 	})
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -69,10 +69,10 @@ func (r *tenantRepository) RegisterCompanyAndAdmin(ctx context.Context, tenantPa
 	// 4. Assign Admin Role to User
 	userRole, err := qtx.CreateUserRole(ctx, db.CreateUserRoleParams{
 		ID:        uuid.New(),
-		UserID:    &user.ID, // Fix: Use local User ID (PK) to satisfy FK constraint
-		RoleID:    &role.ID,
+		UserID:    utils.UuidToNull(user.ID), // Fix: Use local User ID (PK) to satisfy FK constraint
+		RoleID:    utils.UuidToNull(role.ID),
 		CreatedAt: tenant.CreatedAt,
-		CreatedBy: &user.ID,
+		CreatedBy: utils.UuidToNull(user.ID),
 	})
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -93,11 +93,11 @@ func (r *tenantRepository) GetTenantByID(ctx context.Context, id uuid.UUID) (db.
 	return r.queries.GetTenantByID(ctx, id)
 }
 
-func (r *tenantRepository) GetUserRolesByUserID(ctx context.Context, userID uuid.UUID) ([]db.GetUserRolesByUserIDRow, error) {
-	return r.queries.GetUserRolesByUserID(ctx, &userID)
+func (r *tenantRepository) GetUserRolesByUserID(ctx context.Context, userID uuid.NullUUID) ([]db.GetUserRolesByUserIDRow, error) {
+	return r.queries.GetUserRolesByUserID(ctx, userID)
 }
 
-func (r *tenantRepository) GetUserAccountByAuthUserID(ctx context.Context, authUserID uuid.UUID) (*db.UserAccount, error) {
+func (r *tenantRepository) GetUserAccountByAuthUserID(ctx context.Context, authUserID uuid.NullUUID) (*db.UserAccount, error) {
 	query := `SELECT id, tenant_id, user_id FROM user_accounts WHERE user_id = $1 LIMIT 1`
 	row := r.pool.QueryRow(ctx, query, authUserID)
 	var i db.UserAccount

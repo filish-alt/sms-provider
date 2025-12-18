@@ -46,4 +46,5 @@ type Webhook interface {
 
 type Tenant interface {
 	RegisterCompanyAndAdmin(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error)
+	
 }

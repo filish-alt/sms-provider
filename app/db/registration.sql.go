@@ -57,21 +57,14 @@ INSERT INTO user_accounts (
 `
 
 type CreateUserParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	UserID   uuid.UUID `json:"user_id"`
+	TenantID uuid.NullUUID `json:"tenant_id"`
+	UserID   uuid.UUID     `json:"user_id"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UserAccount, error) {
-	row := q.db.QueryRow(ctx, CreateUser,
-		arg.TenantID,
-		arg.UserID,
-	)
+	row := q.db.QueryRow(ctx, CreateUser, arg.TenantID, arg.UserID)
 	var i UserAccount
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.UserID,
-	)
+	err := row.Scan(&i.ID, &i.TenantID, &i.UserID)
 	return i, err
 }
 

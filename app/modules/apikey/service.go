@@ -95,8 +95,6 @@ func (s *Service) ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKe
 			CreatedAt:   k.CreatedAt,
 		}
 
-		resp.LastUsedAt = k.RotatedAt
-
 		responses = append(responses, resp)
 	}
 
@@ -126,8 +124,9 @@ func (s *Service) RevokeApiKey(ctx context.Context, id, tenantID, userID string)
 	}
 
 	// Revoke
+	now:=time.Now()
 	params := db.RevokeApiKeyParams{
-		RevokedAt: time.Now(),
+		RevokedAt: &now,
 		DeletedBy: utils.UuidToNull(uid),
 		ID:        kid,
 	}

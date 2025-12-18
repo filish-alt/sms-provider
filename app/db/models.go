@@ -661,12 +661,12 @@ type CustomerApiKey struct {
 	KeyHash     string        `json:"key_hash"`
 	Status      ApiKeyStatus  `json:"status"`
 	Description *string       `json:"description"`
-	ExpiresAt   time.Time     `json:"expires_at"`
-	RotatedAt   time.Time     `json:"rotated_at"`
-	RevokedAt   time.Time     `json:"revoked_at"`
+	ExpiresAt   *time.Time    `json:"expires_at"`
+	RotatedAt   *time.Time    `json:"rotated_at"`
+	RevokedAt   *time.Time    `json:"revoked_at"`
 	CreatedAt   time.Time     `json:"created_at"`
 	CreatedBy   uuid.NullUUID `json:"created_by"`
-	DeletedAt   time.Time     `json:"deleted_at"`
+	DeletedAt   *time.Time    `json:"deleted_at"`
 	DeletedBy   uuid.NullUUID `json:"deleted_by"`
 }
 
@@ -725,8 +725,8 @@ type Invoice struct {
 	Tax                decimal.Decimal `json:"tax"`
 	Total              decimal.Decimal `json:"total"`
 	Status             InvoiceStatus   `json:"status"`
-	IssuedAt           time.Time       `json:"issued_at"`
-	PaidAt             time.Time       `json:"paid_at"`
+	IssuedAt           *time.Time      `json:"issued_at"`
+	PaidAt             *time.Time      `json:"paid_at"`
 	CreatedAt          time.Time       `json:"created_at"`
 }
 
@@ -771,7 +771,7 @@ type PaymentConfirmation struct {
 	PaymentDate     time.Time       `json:"payment_date"`
 	ReferenceNumber *string         `json:"reference_number"`
 	Status          PaymentStatus   `json:"status"`
-	ReviewedAt      time.Time       `json:"reviewed_at"`
+	ReviewedAt      *time.Time      `json:"reviewed_at"`
 }
 
 type Permission struct {
@@ -824,7 +824,7 @@ type SenderID struct {
 	Status         SenderIDStatus `json:"status"`
 	EthioReference *string        `json:"ethio_reference"`
 	RequestedAt    time.Time      `json:"requested_at"`
-	ApprovedAt     time.Time      `json:"approved_at"`
+	ApprovedAt     *time.Time     `json:"approved_at"`
 }
 
 type SmsFraudFlag struct {
@@ -840,7 +840,7 @@ type SmsFraudFlag struct {
 	RuleName    *string         `json:"rule_name"`
 	AutoBlocked bool            `json:"auto_blocked"`
 	ReviewedBy  uuid.NullUUID   `json:"reviewed_by"`
-	ReviewedAt  time.Time       `json:"reviewed_at"`
+	ReviewedAt  *time.Time      `json:"reviewed_at"`
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
@@ -896,7 +896,7 @@ type Tenant struct {
 	CreatedBy uuid.NullUUID `json:"created_by"`
 	UpdatedAt time.Time     `json:"updated_at"`
 	UpdatedBy uuid.NullUUID `json:"updated_by"`
-	DeletedAt time.Time     `json:"deleted_at"`
+	DeletedAt *time.Time    `json:"deleted_at"`
 	DeletedBy uuid.NullUUID `json:"deleted_by"`
 }
 
@@ -927,9 +927,9 @@ type UsageRecord struct {
 }
 
 type UserAccount struct {
-	ID              uuid.UUID          `json:"id"`
-	TenantID        uuid.UUID          `json:"tenant_id"`
-	UserID          uuid.UUID          `json:"user_id"`
+	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.NullUUID `json:"tenant_id"`
+	UserID   uuid.UUID     `json:"user_id"`
 }
 
 type UserRole struct {

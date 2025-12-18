@@ -30,7 +30,7 @@ type CreateApiKeyParams struct {
 	KeyHash     string        `json:"key_hash"`
 	Status      ApiKeyStatus  `json:"status"`
 	Description *string       `json:"description"`
-	ExpiresAt   time.Time     `json:"expires_at"`
+	ExpiresAt   *time.Time    `json:"expires_at"`
 	CreatedAt   time.Time     `json:"created_at"`
 	CreatedBy   uuid.NullUUID `json:"created_by"`
 }
@@ -165,7 +165,7 @@ WHERE id = $3 AND deleted_at IS NULL
 `
 
 type RevokeApiKeyParams struct {
-	RevokedAt time.Time     `json:"revoked_at"`
+	RevokedAt *time.Time    `json:"revoked_at"`
 	DeletedBy uuid.NullUUID `json:"deleted_by"`
 	ID        uuid.UUID     `json:"id"`
 }

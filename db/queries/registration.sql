@@ -19,21 +19,9 @@ WHERE id = $1 LIMIT 1;
 -- name: CreateUser :one
 INSERT INTO user_accounts (
     tenant_id,
-    username,
-    password_hash,
-    first_name,
-    last_name,
-    phone_number,
-    email,
-    status
+    user_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, 'Active'
+    $1, $2
 ) RETURNING *;
 
--- name: GetUserByUsername :one
-SELECT * FROM user_accounts
-WHERE username = $1 LIMIT 1;
 
--- name: GetUserByEmail :one
-SELECT * FROM user_accounts
-WHERE email = $1 LIMIT 1;

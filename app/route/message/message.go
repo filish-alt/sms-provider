@@ -21,6 +21,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.SendMessage,
 			Path:    "/send",
 			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
 				authMiddleware.ApiKeyAuth(),
 			},
 		},
@@ -29,6 +30,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.SendBulkMessages,
 			Path:    "/send-bulk",
 			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
 				authMiddleware.ApiKeyAuth(),
 			},
 		},
@@ -36,16 +38,27 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodGet,
 			Handler: handler.ListMessages,
 			Path:    "",
+				Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetMessage,
 			Path:    "/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
+	
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetMessageStatus,
 			Path:    "/:id/status",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
+		
 		},
 	}
 	route.RegisterRoute(messageGroup, messageRoutes)

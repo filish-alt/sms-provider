@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(router *gin.Engine, h *authHandler.Handler) {
+func RegisterRoutes(router *gin.RouterGroup, h *authHandler.Handler) {
 	g := router.Group("/auth")
 	{
 		g.POST("/otp/send", h.SendOTP)

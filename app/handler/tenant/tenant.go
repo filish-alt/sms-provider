@@ -25,7 +25,7 @@ func (h *Handler) RegisterCompany(c *gin.Context) {
 
 	resp, err := h.service.RegisterCompanyAndAdmin(c.Request.Context(), &req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()}) // Or 500 depending on error type
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()}) 
 		return
 	}
 

@@ -17,30 +17,36 @@ func InitRoute(api *gin.RouterGroup, customerPricingHandler handler.CustomerPric
 			Method:  http.MethodPost,
 			Handler: customerPricingHandler.CreateCustomerPricing,
 			Path:    "tenant/:tenantId",
-			// Middlewares: []gin.HandlerFunc{
-			// 	authMiddleware.AuthrizationMiddleware(),
-			// },
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
 
 		{
 			Method:  http.MethodGet,
 			Handler: customerPricingHandler.GetCustomerPricingByID,
 			Path:    ":id",
-			// Middlewares: []gin.HandlerFunc{
-			// 	authMiddleware.AuthrizationMiddleware(),
-			// },
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
 
 		{
 			Method:  http.MethodGet,
 			Handler: customerPricingHandler.ListCustomerPricing,
 			Path:    "",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
 
 		{
 			Method:  http.MethodPut,
 			Handler: customerPricingHandler.UpdateCustomerPricing,
 			Path:    ":id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthrizationMiddleware(),
+			},
 		},
 
 	}

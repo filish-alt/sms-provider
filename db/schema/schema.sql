@@ -596,22 +596,7 @@ CREATE TABLE public.usage_records (
 CREATE TABLE public.user_accounts (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     tenant_id uuid,
-    username text NOT NULL,
-    password_hash text,
-    first_name text,
-    last_name text,
-    phone_number text,
-    email text,
-    is_phone_verified boolean DEFAULT false NOT NULL,
-    is_email_verified boolean DEFAULT false NOT NULL,
-    is_mfa_enabled boolean DEFAULT false NOT NULL,
-    status public.user_status DEFAULT 'Active'::public.user_status NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_by uuid,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_by uuid,
-    deleted_at timestamp with time zone,
-    deleted_by uuid
+    user_id uuid NOT NULL
 );
 
 
@@ -889,22 +874,6 @@ ALTER TABLE ONLY public.usage_records
 
 ALTER TABLE ONLY public.user_accounts
     ADD CONSTRAINT user_accounts_pkey PRIMARY KEY (id);
-
-
---
--- Name: user_accounts user_accounts_tenant_id_email_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_accounts
-    ADD CONSTRAINT user_accounts_tenant_id_email_key UNIQUE (tenant_id, email);
-
-
---
--- Name: user_accounts user_accounts_tenant_id_username_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_accounts
-    ADD CONSTRAINT user_accounts_tenant_id_username_key UNIQUE (tenant_id, username);
 
 
 --
@@ -1782,6 +1751,5 @@ GRANT ALL ON TABLE public.spatial_ref_sys TO azure_pg_admin WITH GRANT OPTION;
 --
 -- PostgreSQL database dump complete
 --
-
 
 
