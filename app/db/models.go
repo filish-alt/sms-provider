@@ -927,24 +927,9 @@ type UsageRecord struct {
 }
 
 type UserAccount struct {
-	ID              uuid.UUID     `json:"id"`
-	TenantID        uuid.NullUUID `json:"tenant_id"`
-	Username        string        `json:"username"`
-	PasswordHash    *string       `json:"password_hash"`
-	FirstName       *string       `json:"first_name"`
-	LastName        *string       `json:"last_name"`
-	PhoneNumber     *string       `json:"phone_number"`
-	Email           *string       `json:"email"`
-	IsPhoneVerified bool          `json:"is_phone_verified"`
-	IsEmailVerified bool          `json:"is_email_verified"`
-	IsMfaEnabled    bool          `json:"is_mfa_enabled"`
-	Status          UserStatus    `json:"status"`
-	CreatedAt       time.Time     `json:"created_at"`
-	CreatedBy       uuid.NullUUID `json:"created_by"`
-	UpdatedAt       time.Time     `json:"updated_at"`
-	UpdatedBy       uuid.NullUUID `json:"updated_by"`
-	DeletedAt       time.Time     `json:"deleted_at"`
-	DeletedBy       uuid.NullUUID `json:"deleted_by"`
+	ID              uuid.UUID          `json:"id"`
+	TenantID        uuid.UUID          `json:"tenant_id"`
+	UserID          uuid.UUID          `json:"user_id"`
 }
 
 type UserRole struct {

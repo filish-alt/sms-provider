@@ -30,3 +30,7 @@ type CustomerPricing interface {
 	GetCustomerPricingByID(c *gin.Context)
 	ListCustomerPricing(c *gin.Context)
 }
+
+type Tenant interface {
+	RegisterCompany(c *gin.Context)
+}

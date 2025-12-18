@@ -42,3 +42,8 @@ type Webhook interface {
 	UpdateWebhook(ctx context.Context, tenantID, webhookID string, req *dto.UpdateWebhookRequest) (*dto.WebhookResponse, error)
 	DeleteWebhook(ctx context.Context, tenantID, webhookID string) error
 }
+
+
+type Tenant interface {
+	RegisterCompanyAndAdmin(ctx context.Context, req *dto.RegisterCompanyAndAdminRequest) (*dto.RegisterCompanyAndAdminResponse, error)
+}

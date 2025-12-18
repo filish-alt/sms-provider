@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	AddTenantCredits(ctx context.Context, arg AddTenantCreditsParams) (TenantCredit, error)
+	CheckUserRole(ctx context.Context, arg CheckUserRoleParams) (bool, error)
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error)
 	CreateCustomerPricing(ctx context.Context, arg CreateCustomerPricingParams) (CustomerPricing, error)
 	CreatePricingTier(ctx context.Context, arg CreatePricingTierParams) (PricingTier, error)
@@ -21,12 +22,16 @@ type Querier interface {
 	DeleteCustomerPricing(ctx context.Context, id uuid.UUID) error
 	DeletePricingTier(ctx context.Context, id uuid.UUID) error
 	DeleteWebhook(ctx context.Context, id uuid.UUID) error
+	CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (UserAccount, error)
 	GetApiKeyByHash(ctx context.Context, keyHash string) (CustomerApiKey, error)
 	GetApiKeyByID(ctx context.Context, id uuid.UUID) (CustomerApiKey, error)
 	GetCustomerPricingByID(ctx context.Context, id uuid.UUID) (CustomerPricing, error)
 	GetPricingTierByID(ctx context.Context, id uuid.UUID) (PricingTier, error)
 	GetTenantCredits(ctx context.Context, tenantID uuid.UUID) (TenantCredit, error)
 	GetWebhookByID(ctx context.Context, id uuid.UUID) (Webhook, error)
+	GetTenantByID(ctx context.Context, id uuid.UUID) (Tenant, error)
+	GetTenantByName(ctx context.Context, name string) (Tenant, error)
 	ListApiKeysByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerApiKey, error)
 	ListCustomerPricingByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerPricing, error)
 	ListPricingTiers(ctx context.Context) ([]PricingTier, error)

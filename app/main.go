@@ -9,7 +9,6 @@ import (
 	"cheche-sms-api/utils"
 	"cheche-sms-api/modules/smpp"
 
-
 	"log"
 	"net/http"
 	"os"
@@ -21,7 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	swaggerFiles "github.com/swaggo/files"
-	
+
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
@@ -92,6 +91,7 @@ func main() {
 
 	// Initialize Gin
 	r := gin.Default()
+	r.Use(CORSMiddleware())
 
 	// Swagger Route
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -107,12 +107,9 @@ func main() {
 
 
 	// Register API routes
-	api := r.Group("/api/v1")
-	{
-		// Initialize Application Modules (API Key, Message, etc.)
-		initiator.InitApp(api, smppService, cfg)
-		
-	}
+	// Register API routes
+	// Initialize Application Modules (API Key, Message, etc.)
+	initiator.InitApp(r, smppService, cfg)
 
 	// Graceful shutdown handling
 	quit := make(chan os.Signal, 1)
@@ -151,4 +148,20 @@ func main() {
 	<-quit
 	log.Println("Shutting down server...")
 	// Defers will run here in reverse order: DLR Pool Stop, Worker Pool Stop, SMPP Disconnect, Kafka Close, DB Close
+}
+
+func CORSMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
+
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+
+		c.Next()
+	}
 }
