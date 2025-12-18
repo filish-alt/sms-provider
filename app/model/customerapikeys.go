@@ -14,12 +14,12 @@ type CustomerApiKeys struct {
 	KeyHash     string    `json:"key_hash" db:"column:key_hash;not null"`
 	Status      string    `json:"status" db:"column:status;not null"`
 	Description string    `json:"description" db:"column:description"`
-	ExpiresAt   time.Time `json:"expires_at" db:"column:expires_at"`
-	RotatedAt   time.Time `json:"rotated_at" db:"column:rotated_at"`
-	RevokedAt   time.Time `json:"revoked_at" db:"column:revoked_at"`
-	CreatedAt   time.Time `json:"created_at" db:"column:created_at;not null"`
-	CreatedBy   string    `json:"created_by" db:"column:created_by;type:uuid"`
-	DeletedAt   time.Time `json:"deleted_at" db:"column:deleted_at"`
+	ExpiresAt   *time.Time `json:"expires_at" db:"column:expires_at"`
+	RotatedAt   *time.Time `json:"rotated_at" db:"column:rotated_at"`
+	RevokedAt   *time.Time `json:"revoked_at" db:"column:revoked_at"`
+	CreatedAt   time.Time  `json:"created_at" db:"column:created_at;not null"`
+	CreatedBy   string     `json:"created_by" db:"column:created_by;type:uuid"`
+	DeletedAt   *time.Time `json:"deleted_at" db:"column:deleted_at"`
 	DeletedBy   string    `json:"deleted_by" db:"column:deleted_by;type:uuid"`
 }
 

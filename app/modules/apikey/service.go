@@ -146,7 +146,7 @@ func (s *Service) ValidateApiKey(ctx context.Context, rawKey string) (string, st
 		return "", "", fmt.Errorf("api key is %s", key.Status)
 	}
 
-	if key.ExpiresAt.Before(time.Now()) {
+	if key.ExpiresAt != nil && key.ExpiresAt.Before(time.Now()) {
 		return "", "", fmt.Errorf("api key expired")
 	}
 

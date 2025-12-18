@@ -47,6 +47,13 @@ func (h *MessageHandler) SendMessage(c *gin.Context) {
 
 	resp, err := h.service.SendMessage(c.Request.Context(), tenantID, apiKeyID, &req)
 	if err != nil {
+		if resp == nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"error":   err.Error(),
+			})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, resp)
 		return
 	}
@@ -81,6 +88,13 @@ func (h *MessageHandler) SendBulkMessages(c *gin.Context) {
 
 	resp, err := h.service.SendBulkMessages(c.Request.Context(), tenantID, apiKeyID, &req)
 	if err != nil {
+		if resp == nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"error":   err.Error(),
+			})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, resp)
 		return
 	}
