@@ -244,14 +244,14 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 
 	// Lookup Local User Account
 	// The UserID from Auth Service is different from Local UserAccount ID
-	userAccount, err := s.repo.GetUserAccountByAuthUserID(ctx, authUserID)
+	userAccount, err := s.repo.GetUserAccountByAuthUserID(ctx, utils.UuidToNull(authUserID))
 	if err != nil {
 		// User might not be synced locally yet
 		return &loginResp, nil
 	}
 
 	// Fetch Roles using Local User ID
-	roles, err := s.repo.GetUserRolesByUserID(ctx, userAccount.ID)
+	roles, err := s.repo.GetUserRolesByUserID(ctx, utils.UuidToNull(userAccount.ID))
 	if err != nil {
 		return &loginResp, nil
 	}
@@ -291,12 +291,12 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 		}
 
 		tenantID := uuid.Nil
-		if role.TenantID != nil {
-			tenantID = *role.TenantID
+		if role.TenantID.Valid {
+			tenantID = role.TenantID.UUID
 		}
 		roleID := uuid.Nil
-		if role.RoleID != nil {
-			roleID = *role.RoleID
+		if role.RoleID.Valid {
+			roleID = role.RoleID.UUID
 		}
 
 		log.Println("enriching token")
@@ -315,7 +315,7 @@ func (s *Service) Login(ctx context.Context, req *dto.AuthSigninRequest) (*dto.A
 
 		if err == nil {
 			loginResp.AccessToken = newAccessToken
-			
+
 		}
 	}
 

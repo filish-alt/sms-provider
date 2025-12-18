@@ -24,15 +24,15 @@ RETURNING id, tenant_id, key_prefix, key_hash, status, description, expires_at, 
 `
 
 type CreateApiKeyParams struct {
-	ID          uuid.UUID    `json:"id"`
-	TenantID    uuid.UUID    `json:"tenant_id"`
-	KeyPrefix   string       `json:"key_prefix"`
-	KeyHash     string       `json:"key_hash"`
-	Status      ApiKeyStatus `json:"status"`
-	Description *string      `json:"description"`
-	ExpiresAt   time.Time    `json:"expires_at"`
-	CreatedAt   time.Time    `json:"created_at"`
-	CreatedBy   uuid.UUID    `json:"created_by"`
+	ID          uuid.UUID     `json:"id"`
+	TenantID    uuid.NullUUID `json:"tenant_id"`
+	KeyPrefix   string        `json:"key_prefix"`
+	KeyHash     string        `json:"key_hash"`
+	Status      ApiKeyStatus  `json:"status"`
+	Description *string       `json:"description"`
+	ExpiresAt   *time.Time    `json:"expires_at"`
+	CreatedAt   time.Time     `json:"created_at"`
+	CreatedBy   uuid.NullUUID `json:"created_by"`
 }
 
 func (q *Queries) CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (CustomerApiKey, error) {
@@ -124,7 +124,7 @@ WHERE tenant_id = $1 AND deleted_at IS NULL
 ORDER BY created_at DESC
 `
 
-func (q *Queries) ListApiKeysByTenant(ctx context.Context, tenantID uuid.UUID) ([]CustomerApiKey, error) {
+func (q *Queries) ListApiKeysByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]CustomerApiKey, error) {
 	rows, err := q.db.Query(ctx, ListApiKeysByTenant, tenantID)
 	if err != nil {
 		return nil, err
@@ -165,9 +165,9 @@ WHERE id = $3 AND deleted_at IS NULL
 `
 
 type RevokeApiKeyParams struct {
-	RevokedAt time.Time `json:"revoked_at"`
-	DeletedBy uuid.UUID `json:"deleted_by"`
-	ID        uuid.UUID `json:"id"`
+	RevokedAt *time.Time    `json:"revoked_at"`
+	DeletedBy uuid.NullUUID `json:"deleted_by"`
+	ID        uuid.UUID     `json:"id"`
 }
 
 func (q *Queries) RevokeApiKey(ctx context.Context, arg RevokeApiKeyParams) error {

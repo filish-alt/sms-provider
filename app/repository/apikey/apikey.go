@@ -31,7 +31,7 @@ func (r *ApiKeyRepository) GetByHash(ctx context.Context, hash string) (db.Custo
 	return r.q.GetApiKeyByHash(ctx, hash)
 }
 
-func (r *ApiKeyRepository) ListByTenant(ctx context.Context, tenantID uuid.UUID) ([]db.CustomerApiKey, error) {
+func (r *ApiKeyRepository) ListByTenant(ctx context.Context, tenantID uuid.NullUUID) ([]db.CustomerApiKey, error) {
 	return r.q.ListApiKeysByTenant(ctx, tenantID)
 }
 

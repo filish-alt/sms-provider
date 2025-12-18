@@ -5,6 +5,7 @@ import (
 	"cheche-sms-api/dto"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/repository"
+	"cheche-sms-api/utils"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -47,13 +48,13 @@ func (s *Service) CreateApiKey(ctx context.Context, tenantID, userID, descriptio
 
 	params := db.CreateApiKeyParams{
 		ID:          newID,
-		TenantID:    tid,
+		TenantID:    utils.UuidToNull(tid),
 		KeyPrefix:   keyPrefix,
 		KeyHash:     hashedKey,
 		Status:      "Active",
 		Description: &description,
 		CreatedAt:   time.Now(),
-		CreatedBy:   uid,
+		CreatedBy:   utils.UuidToNull(uid),
 	}
 
 	key, err := s.repo.Create(ctx, params)
@@ -79,7 +80,7 @@ func (s *Service) ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKe
 		return nil, fmt.Errorf("invalid tenant id: %w", err)
 	}
 
-	keys, err := s.repo.ListByTenant(ctx, tid)
+	keys, err := s.repo.ListByTenant(ctx, utils.UuidToNull(tid))
 	if err != nil {
 		return nil, err
 	}
@@ -93,8 +94,6 @@ func (s *Service) ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKe
 			Status:      string(k.Status),
 			CreatedAt:   k.CreatedAt,
 		}
-
-		resp.LastUsedAt = k.RotatedAt
 
 		responses = append(responses, resp)
 	}
@@ -119,15 +118,16 @@ func (s *Service) RevokeApiKey(ctx context.Context, id, tenantID, userID string)
 		return err
 	}
 
-	currentTenantID := key.TenantID.String()
+	currentTenantID := key.TenantID.UUID.String()
 	if currentTenantID != tenantID {
 		return fmt.Errorf("api key not found")
 	}
 
 	// Revoke
+	now:=time.Now()
 	params := db.RevokeApiKeyParams{
-		RevokedAt: time.Now(),
-		DeletedBy: uid,
+		RevokedAt: &now,
+		DeletedBy: utils.UuidToNull(uid),
 		ID:        kid,
 	}
 
@@ -150,7 +150,7 @@ func (s *Service) ValidateApiKey(ctx context.Context, rawKey string) (string, st
 		return "", "", fmt.Errorf("api key expired")
 	}
 
-	return key.TenantID.String(), key.ID.String(), nil
+	return key.TenantID.UUID.String(), key.ID.String(), nil
 }
 
 func generateSecureKey() (string, error) {

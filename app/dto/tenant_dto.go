@@ -11,11 +11,11 @@ type RegisterCompanyAndAdminRequest struct {
 	Domain           string `json:"domain"`
 	CompanyType      string `json:"company_type" binding:"required,oneof=Individual Business Enterprise Education"`
 	AdminUsername    string `json:"admin_username" binding:"required,min=4"`
-	AdminPassword    string `json:"admin_password" binding:"required,min=8"`
-	AdminFirstName   string `json:"admin_first_name" binding:"required"`
-	AdminMiddleName  string `json:"admin_middle_name"`
-	AdminLastName    string `json:"admin_last_name" binding:"required"`
-	AdminEmail       string `json:"admin_email" binding:"required,email"`
+	AdminPassword    string `json:"password" binding:"required,min=8"`
+	AdminFirstName   string `json:"first_name" binding:"required"`
+	AdminMiddleName  string `json:"middle_name"`
+	AdminLastName    string `json:"last_name" binding:"required"`
+	AdminEmail       string `json:"email" binding:"required,email"`
 	AdminPhoneNumber string `json:"admin_phone_number" binding:"required"`
 }
 

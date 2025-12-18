@@ -16,11 +16,15 @@ import (
 
 func main() {
 	server := smpptest.NewServer()
+	server.User = "user"
+	server.Passwd = "pass"
+	
 	server.Handler = helperHandler(func(c smpptest.Conn, m pdu.Body) {
 		handlePDU(c, m)
 	})
 
 	fmt.Printf("Mock SMSC started at %s\n", server.Addr())
+	fmt.Printf("Credentials: User=%s Pass=%s\n", server.User, server.Passwd)
 	fmt.Println("Please update SMPP_PORT in .env if needed (copy the port from above)")
 
 	// Keep running

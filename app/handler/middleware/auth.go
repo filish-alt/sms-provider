@@ -109,8 +109,8 @@ func (a *authMiddleware) RoleChecker(role string) gin.HandlerFunc {
 
 		q := db.New(utils.DB)
 		hasRole, err := q.CheckUserRole(c.Request.Context(), db.CheckUserRoleParams{
-			UserID:   userID,
-			TenantID: tenantID,
+			UserID:   utils.UuidToNull(userID),
+			TenantID: utils.UuidToNull(tenantID),
 			Name:     role,
 		})
 

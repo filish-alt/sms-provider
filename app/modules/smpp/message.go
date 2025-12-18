@@ -1,12 +1,15 @@
 package smpp
 
 import (
+	"cheche-sms-api/db"
 	"cheche-sms-api/utils"
 	"context"
 	"encoding/json"
 	"fmt"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 
 	"github.com/fiorix/go-smpp/smpp"
 	"github.com/fiorix/go-smpp/smpp/pdu/pdufield"
@@ -244,10 +247,119 @@ func (s *SMPPService) ProducerDLRHandler(ctx context.Context, dlr *DeliveryRepor
 	return s.QueueDLR(ctx, dlr)
 }
 
+
 // ConsumerDLRHandler is the handler that processes DLRs from Kafka (e.g., update DB)
 func (s *SMPPService) ConsumerDLRHandler(ctx context.Context, dlr *DeliveryReport) error {
 	fmt.Printf("Processing DLR from Kafka: MessageID=%s, Status=%s\n", dlr.MessageID, dlr.Stat)
-	// TODO: Update database state
-	// TODO: Trigger webhook
+
+	status := mapDLRStatusToAppStatus(dlr.Stat)
+
+	// update message Status
+	if err := s.msgRepo.UpdateStatus(ctx, dlr.MessageID, status); err != nil {
+		fmt.Printf("Error updating message status: %v\n", err)
+		return err 
+	}
+
+	msg, err := s.msgRepo.GetByID(ctx, dlr.MessageID)
+		if err != nil {
+			fmt.Printf("Error getting message : %v\n", err)
+			return err
+		}
+		if msg == nil {
+			fmt.Printf("Message not found: %s\n", dlr.MessageID)
+			return nil 
+		}
+
+		tenantUUID, err := uuid.Parse(msg.TenantId)
+		if err != nil {
+			fmt.Printf("Invalid tenant ID: %v\n", err)
+			return nil 
+		}
+
+	if status == "Delivered" {
+		// Deduct Credits
+		_, err = s.creditRepo.DeductTenantCredits(ctx, db.DeductTenantCreditsParams{
+			TenantID: tenantUUID,
+			Amount:   int64(msg.Segments),
+		})
+		if err != nil {
+			fmt.Printf("Error deducting credits for tenant %s: %v\n", msg.TenantId, err)
+			return err 
+		}
+		fmt.Printf("Deducted %d credits for tenant %s\n", msg.Segments, msg.TenantId)
+	}
+
+	// Trigger Webhooks
+	go func() {
+		// New Context for background webhook
+		bgCtx := context.Background()
+
+		webhooks, err := s.webhookRepo.ListWebhooksByTenant(bgCtx, utils.UuidToNull(tenantUUID))
+		if err != nil {
+			fmt.Printf("Error fetching webhooks for tenant %s: %v\n", tenantUUID, err)
+			return
+		}
+
+		for _, wh := range webhooks {
+			shouldTrigger := false
+
+			if len(wh.EventTypes) == 0 {
+				shouldTrigger = true
+			} else {
+				for _, et := range wh.EventTypes {
+					if et == "dlr" || et == "all" {
+						shouldTrigger = true
+						break
+					}
+				}
+			}
+
+			if shouldTrigger {
+				payload := map[string]interface{}{
+					"event": "dlr",
+					"data": map[string]interface{}{
+						"message_id": dlr.MessageID,
+						"status":     status,
+						"dlr_stat":   dlr.Stat,
+						"timestamp":  time.Now(),
+					},
+				}
+				
+				// Handle nullable string for Secret
+				var secretPtr *string
+				if wh.Secret != nil {
+					secretPtr = wh.Secret
+				}
+
+				if err := utils.SendWebhook(bgCtx, wh.Url, payload, secretPtr); err != nil {
+					fmt.Printf("Failed to send webhook to %s: %v\n", wh.Url, err)
+				} else {
+					fmt.Printf("Webhook sent to %s for message %s\n", wh.Url, dlr.MessageID)
+				}
+			}
+		}
+	}()
+
 	return nil
+}
+
+func mapDLRStatusToAppStatus(dlrStat string) string {
+	switch dlrStat {
+	case "DELIVRD":
+		return "Delivered"
+	case "EXPIRED":
+		return "Expired"
+	case "DELETED":
+		return "Failed"
+	case "UNDELIV":
+		return "Undeliverable"
+	case "ACCEPTD":
+		return "Accepted"
+	case "UNKNOWN":
+		return "Failed"
+	case "REJECTD":
+		return "Failed"
+	default:
+		return "Sent"
+	}
 }

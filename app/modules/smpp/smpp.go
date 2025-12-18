@@ -1,6 +1,8 @@
 package smpp
 
 import (
+	"cheche-sms-api/repository"
+	message "cheche-sms-api/repository/message"
 	"cheche-sms-api/utils"
 	"context"
 	"fmt"
@@ -61,6 +63,9 @@ type SMPPService struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	wg         sync.WaitGroup
+	msgRepo     message.MessageRepository
+	creditRepo  repository.CustomerPricing
+	webhookRepo repository.Webhook
 }
 
 // SMPPPool manages a pool of SMPP connections
@@ -81,7 +86,7 @@ type SMPPConnection struct {
 }
 
 // NewSMPPService creates a new SMPP service instance
-func NewSMPPService(config *utils.Config) *SMPPService {
+func NewSMPPService(config *utils.Config, billingRepo repository.Billing, msgRepo message.MessageRepository, creditRepo repository.CustomerPricing, webhookRepo repository.Webhook) *SMPPService {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	return &SMPPService{
@@ -90,8 +95,11 @@ func NewSMPPService(config *utils.Config) *SMPPService {
 			connections: make([]*SMPPConnection, 0, config.SMPPPoolSize),
 			config:      config,
 		},
-		ctx:    ctx,
-		cancel: cancel,
+		msgRepo:     msgRepo,
+		creditRepo:  creditRepo,
+		webhookRepo: webhookRepo,
+		ctx:         ctx,
+		cancel:      cancel,
 	}
 }
 

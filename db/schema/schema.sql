@@ -234,7 +234,9 @@ CREATE TABLE public.customer_pricing (
     subscription_plan_id uuid,
     pricing_tier_id uuid,
     status text DEFAULT 'Active'::text NOT NULL,
-    effective_start timestamp with time zone DEFAULT now() NOT NULL
+    effective_start timestamp with time zone DEFAULT now() NOT NULL,
+    number_sms integer NOT NULL,
+    total_price integer NOT NULL
 );
 
 
@@ -528,6 +530,17 @@ CREATE TABLE public.subscription_plans (
 
 
 --
+-- Name: tenant_credits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tenant_credits (
+    tenant_id uuid NOT NULL,
+    available_credits bigint DEFAULT 0 NOT NULL,
+    last_updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: tenant_gateways; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -583,22 +596,7 @@ CREATE TABLE public.usage_records (
 CREATE TABLE public.user_accounts (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     tenant_id uuid,
-    username text NOT NULL,
-    password_hash text,
-    first_name text,
-    last_name text,
-    phone_number text,
-    email text,
-    is_phone_verified boolean DEFAULT false NOT NULL,
-    is_email_verified boolean DEFAULT false NOT NULL,
-    is_mfa_enabled boolean DEFAULT false NOT NULL,
-    status public.user_status DEFAULT 'Active'::public.user_status NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_by uuid,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_by uuid,
-    deleted_at timestamp with time zone,
-    deleted_by uuid
+    user_id uuid NOT NULL
 );
 
 
@@ -839,6 +837,14 @@ ALTER TABLE ONLY public.subscription_plans
 
 
 --
+-- Name: tenant_credits tenant_credits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_credits
+    ADD CONSTRAINT tenant_credits_pkey PRIMARY KEY (tenant_id);
+
+
+--
 -- Name: tenant_gateways tenant_gateways_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -871,22 +877,6 @@ ALTER TABLE ONLY public.user_accounts
 
 
 --
--- Name: user_accounts user_accounts_tenant_id_email_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_accounts
-    ADD CONSTRAINT user_accounts_tenant_id_email_key UNIQUE (tenant_id, email);
-
-
---
--- Name: user_accounts user_accounts_tenant_id_username_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_accounts
-    ADD CONSTRAINT user_accounts_tenant_id_username_key UNIQUE (tenant_id, username);
-
-
---
 -- Name: user_roles user_roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -914,6 +904,13 @@ CREATE INDEX idx_fraud_lookup ON public.sms_fraud_flags USING btree (tenant_id, 
 --
 
 CREATE INDEX idx_rate_limit_lookup ON public.sms_rate_counters USING btree (tenant_id, api_key_id, ip_address, window_start);
+
+
+--
+-- Name: idx_tenant_credits_available; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tenant_credits_available ON public.tenant_credits USING btree (available_credits);
 
 
 --
@@ -970,6 +967,14 @@ ALTER TABLE ONLY public.customer_pricing
 
 ALTER TABLE ONLY public.delivery_reports
     ADD CONSTRAINT delivery_reports_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.messages(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_credits fk_tenant; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_credits
+    ADD CONSTRAINT fk_tenant FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -1746,6 +1751,5 @@ GRANT ALL ON TABLE public.spatial_ref_sys TO azure_pg_admin WITH GRANT OPTION;
 --
 -- PostgreSQL database dump complete
 --
-
 
 

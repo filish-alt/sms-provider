@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 type ApiKeyStatus string
@@ -646,58 +646,60 @@ func AllUserStatusValues() []UserStatus {
 }
 
 type AuditLog struct {
-	ID        uuid.UUID `json:"id"`
-	TenantID  uuid.UUID `json:"tenant_id"`
-	UserID    uuid.UUID `json:"user_id"`
-	Action    string    `json:"action"`
-	Payload   []byte    `json:"payload"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uuid.UUID     `json:"id"`
+	TenantID  uuid.NullUUID `json:"tenant_id"`
+	UserID    uuid.NullUUID `json:"user_id"`
+	Action    string        `json:"action"`
+	Payload   []byte        `json:"payload"`
+	CreatedAt time.Time     `json:"created_at"`
 }
 
 type CustomerApiKey struct {
-	ID          uuid.UUID          `json:"id"`
-	TenantID    uuid.UUID          `json:"tenant_id"`
-	KeyPrefix   string             `json:"key_prefix"`
-	KeyHash     string             `json:"key_hash"`
-	Status      ApiKeyStatus       `json:"status"`
-	Description *string            `json:"description"`
-	ExpiresAt   time.Time          `json:"expires_at"`
-	RotatedAt   time.Time          `json:"rotated_at"`
-	RevokedAt   time.Time          `json:"revoked_at"`
-	CreatedAt   time.Time          `json:"created_at"`
-	CreatedBy   uuid.UUID          `json:"created_by"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy   uuid.UUID          `json:"deleted_by"`
+	ID          uuid.UUID     `json:"id"`
+	TenantID    uuid.NullUUID `json:"tenant_id"`
+	KeyPrefix   string        `json:"key_prefix"`
+	KeyHash     string        `json:"key_hash"`
+	Status      ApiKeyStatus  `json:"status"`
+	Description *string       `json:"description"`
+	ExpiresAt   *time.Time    `json:"expires_at"`
+	RotatedAt   *time.Time    `json:"rotated_at"`
+	RevokedAt   *time.Time    `json:"revoked_at"`
+	CreatedAt   time.Time     `json:"created_at"`
+	CreatedBy   uuid.NullUUID `json:"created_by"`
+	DeletedAt   *time.Time    `json:"deleted_at"`
+	DeletedBy   uuid.NullUUID `json:"deleted_by"`
 }
 
 type CustomerApiKeyUsageLog struct {
-	ID        uuid.UUID          `json:"id"`
-	ApiKeyID  pgtype.UUID        `json:"api_key_id"`
-	Endpoint  string             `json:"endpoint"`
-	IpAddress *netip.Addr        `json:"ip_address"`
-	UserAgent *string            `json:"user_agent"`
-	Method    *string            `json:"method"`
-	UsedAt    pgtype.Timestamptz `json:"used_at"`
+	ID        uuid.UUID     `json:"id"`
+	ApiKeyID  uuid.NullUUID `json:"api_key_id"`
+	Endpoint  string        `json:"endpoint"`
+	IpAddress *netip.Addr   `json:"ip_address"`
+	UserAgent *string       `json:"user_agent"`
+	Method    *string       `json:"method"`
+	UsedAt    time.Time     `json:"used_at"`
 }
 
 type CustomerPricing struct {
-	ID                 uuid.UUID          `json:"id"`
-	TenantID           uuid.UUID          `json:"tenant_id"`
-	PricingMethod      PricingMethod      `json:"pricing_method"`
-	SubscriptionPlanID pgtype.UUID        `json:"subscription_plan_id"`
-	PricingTierID      pgtype.UUID        `json:"pricing_tier_id"`
-	Status             string             `json:"status"`
-	EffectiveStart     pgtype.Timestamptz `json:"effective_start"`
+	ID                 uuid.UUID     `json:"id"`
+	TenantID           uuid.NullUUID `json:"tenant_id"`
+	PricingMethod      PricingMethod `json:"pricing_method"`
+	SubscriptionPlanID uuid.NullUUID `json:"subscription_plan_id"`
+	PricingTierID      uuid.NullUUID `json:"pricing_tier_id"`
+	Status             string        `json:"status"`
+	EffectiveStart     time.Time     `json:"effective_start"`
+	NumberSms          int32         `json:"number_sms"`
+	TotalPrice         int32         `json:"total_price"`
 }
 
 type DeliveryReport struct {
-	ID                uuid.UUID          `json:"id"`
-	MessageID         pgtype.UUID        `json:"message_id"`
-	ProviderMessageID *string            `json:"provider_message_id"`
-	Status            string             `json:"status"`
-	StatusDescription *string            `json:"status_description"`
-	ReceivedAt        pgtype.Timestamptz `json:"received_at"`
-	RawPayload        []byte             `json:"raw_payload"`
+	ID                uuid.UUID     `json:"id"`
+	MessageID         uuid.NullUUID `json:"message_id"`
+	ProviderMessageID *string       `json:"provider_message_id"`
+	Status            string        `json:"status"`
+	StatusDescription *string       `json:"status_description"`
+	ReceivedAt        time.Time     `json:"received_at"`
+	RawPayload        []byte        `json:"raw_payload"`
 }
 
 type GatewayProvider struct {
@@ -715,61 +717,61 @@ type GlobalBlacklist struct {
 }
 
 type Invoice struct {
-	ID                 uuid.UUID          `json:"id"`
-	TenantID           uuid.UUID          `json:"tenant_id"`
-	BillingPeriodStart pgtype.Timestamptz `json:"billing_period_start"`
-	BillingPeriodEnd   pgtype.Timestamptz `json:"billing_period_end"`
-	Subtotal           pgtype.Numeric     `json:"subtotal"`
-	Tax                pgtype.Numeric     `json:"tax"`
-	Total              pgtype.Numeric     `json:"total"`
-	Status             InvoiceStatus      `json:"status"`
-	IssuedAt           pgtype.Timestamptz `json:"issued_at"`
-	PaidAt             pgtype.Timestamptz `json:"paid_at"`
-	CreatedAt          time.Time          `json:"created_at"`
+	ID                 uuid.UUID       `json:"id"`
+	TenantID           uuid.NullUUID   `json:"tenant_id"`
+	BillingPeriodStart time.Time       `json:"billing_period_start"`
+	BillingPeriodEnd   time.Time       `json:"billing_period_end"`
+	Subtotal           decimal.Decimal `json:"subtotal"`
+	Tax                decimal.Decimal `json:"tax"`
+	Total              decimal.Decimal `json:"total"`
+	Status             InvoiceStatus   `json:"status"`
+	IssuedAt           *time.Time      `json:"issued_at"`
+	PaidAt             *time.Time      `json:"paid_at"`
+	CreatedAt          time.Time       `json:"created_at"`
 }
 
 type Message struct {
-	ID                uuid.UUID      `json:"id"`
-	TenantID          uuid.UUID      `json:"tenant_id"`
-	BatchID           pgtype.UUID    `json:"batch_id"`
-	ApiKeyID          pgtype.UUID    `json:"api_key_id"`
-	SenderID          pgtype.UUID    `json:"sender_id"`
-	ToNumber          string         `json:"to_number"`
-	Body              *string        `json:"body"`
-	Segments          int32          `json:"segments"`
-	TotalPrice        pgtype.Numeric `json:"total_price"`
-	GatewayRouteID    pgtype.UUID    `json:"gateway_route_id"`
-	Status            MessageStatus  `json:"status"`
-	ExternalMessageID *string        `json:"external_message_id"`
-	CreatedAt         time.Time      `json:"created_at"`
-	Direction         DirectionType  `json:"direction"`
+	ID                uuid.UUID           `json:"id"`
+	TenantID          uuid.NullUUID       `json:"tenant_id"`
+	BatchID           uuid.NullUUID       `json:"batch_id"`
+	ApiKeyID          uuid.NullUUID       `json:"api_key_id"`
+	SenderID          uuid.NullUUID       `json:"sender_id"`
+	ToNumber          string              `json:"to_number"`
+	Body              *string             `json:"body"`
+	Segments          int32               `json:"segments"`
+	TotalPrice        decimal.NullDecimal `json:"total_price"`
+	GatewayRouteID    uuid.NullUUID       `json:"gateway_route_id"`
+	Status            MessageStatus       `json:"status"`
+	ExternalMessageID *string             `json:"external_message_id"`
+	CreatedAt         time.Time           `json:"created_at"`
+	Direction         DirectionType       `json:"direction"`
 }
 
 type MessageBatch struct {
-	ID              uuid.UUID          `json:"id"`
-	TenantID        uuid.UUID          `json:"tenant_id"`
-	BatchName       *string            `json:"batch_name"`
-	TotalRecipients int64              `json:"total_recipients"`
-	SubmittedAt     pgtype.Timestamptz `json:"submitted_at"`
-	Status          string             `json:"status"`
+	ID              uuid.UUID     `json:"id"`
+	TenantID        uuid.NullUUID `json:"tenant_id"`
+	BatchName       *string       `json:"batch_name"`
+	TotalRecipients int64         `json:"total_recipients"`
+	SubmittedAt     time.Time     `json:"submitted_at"`
+	Status          string        `json:"status"`
 }
 
 type OptOut struct {
-	ID          uuid.UUID `json:"id"`
-	TenantID    uuid.UUID `json:"tenant_id"`
-	PhoneNumber string    `json:"phone_number"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          uuid.UUID     `json:"id"`
+	TenantID    uuid.NullUUID `json:"tenant_id"`
+	PhoneNumber string        `json:"phone_number"`
+	CreatedAt   time.Time     `json:"created_at"`
 }
 
 type PaymentConfirmation struct {
-	ID              uuid.UUID          `json:"id"`
-	InvoiceID       pgtype.UUID        `json:"invoice_id"`
-	TenantID        uuid.UUID          `json:"tenant_id"`
-	Amount          pgtype.Numeric     `json:"amount"`
-	PaymentDate     pgtype.Timestamptz `json:"payment_date"`
-	ReferenceNumber *string            `json:"reference_number"`
-	Status          PaymentStatus      `json:"status"`
-	ReviewedAt      pgtype.Timestamptz `json:"reviewed_at"`
+	ID              uuid.UUID       `json:"id"`
+	InvoiceID       uuid.NullUUID   `json:"invoice_id"`
+	TenantID        uuid.NullUUID   `json:"tenant_id"`
+	Amount          decimal.Decimal `json:"amount"`
+	PaymentDate     time.Time       `json:"payment_date"`
+	ReferenceNumber *string         `json:"reference_number"`
+	Status          PaymentStatus   `json:"status"`
+	ReviewedAt      *time.Time      `json:"reviewed_at"`
 }
 
 type Permission struct {
@@ -779,165 +781,171 @@ type Permission struct {
 	Scope       PermissionScope `json:"scope"`
 	Description *string         `json:"description"`
 	CreatedAt   time.Time       `json:"created_at"`
-	CreatedBy   uuid.UUID       `json:"created_by"`
+	CreatedBy   uuid.NullUUID   `json:"created_by"`
 }
 
 type PlatformSetting struct {
-	Key       string    `json:"key"`
-	Value     []byte    `json:"value"`
-	UpdatedAt time.Time `json:"updated_at"`
-	UpdatedBy uuid.UUID `json:"updated_by"`
+	Key       string        `json:"key"`
+	Value     []byte        `json:"value"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
 }
 
 type PricingTier struct {
-	ID             uuid.UUID      `json:"id"`
-	Name           string         `json:"name"`
-	MinVolume      *int32         `json:"min_volume"`
-	MaxVolume      *int32         `json:"max_volume"`
-	RatePerSegment pgtype.Numeric `json:"rate_per_segment"`
-	Features       []byte         `json:"features"`
+	ID             uuid.UUID       `json:"id"`
+	Name           string          `json:"name"`
+	MinVolume      *int32          `json:"min_volume"`
+	MaxVolume      *int32          `json:"max_volume"`
+	RatePerSegment decimal.Decimal `json:"rate_per_segment"`
+	Features       []byte          `json:"features"`
 }
 
 type Role struct {
-	ID          uuid.UUID `json:"id"`
-	TenantID    uuid.UUID `json:"tenant_id"`
-	Name        string    `json:"name"`
-	Description *string   `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	CreatedBy   uuid.UUID `json:"created_by"`
+	ID          uuid.UUID     `json:"id"`
+	TenantID    uuid.NullUUID `json:"tenant_id"`
+	Name        string        `json:"name"`
+	Description *string       `json:"description"`
+	CreatedAt   time.Time     `json:"created_at"`
+	CreatedBy   uuid.NullUUID `json:"created_by"`
 }
 
 type RolePermission struct {
-	ID           uuid.UUID   `json:"id"`
-	RoleID       pgtype.UUID `json:"role_id"`
-	PermissionID pgtype.UUID `json:"permission_id"`
-	CreatedAt    time.Time   `json:"created_at"`
-	CreatedBy    uuid.UUID   `json:"created_by"`
+	ID           uuid.UUID     `json:"id"`
+	RoleID       uuid.NullUUID `json:"role_id"`
+	PermissionID uuid.NullUUID `json:"permission_id"`
+	CreatedAt    time.Time     `json:"created_at"`
+	CreatedBy    uuid.NullUUID `json:"created_by"`
 }
 
 type SenderID struct {
-	ID             uuid.UUID          `json:"id"`
-	TenantID       uuid.UUID          `json:"tenant_id"`
-	Sender         string             `json:"sender"`
-	Status         SenderIDStatus     `json:"status"`
-	EthioReference *string            `json:"ethio_reference"`
-	RequestedAt    pgtype.Timestamptz `json:"requested_at"`
-	ApprovedAt     pgtype.Timestamptz `json:"approved_at"`
+	ID             uuid.UUID      `json:"id"`
+	TenantID       uuid.NullUUID  `json:"tenant_id"`
+	Sender         string         `json:"sender"`
+	Status         SenderIDStatus `json:"status"`
+	EthioReference *string        `json:"ethio_reference"`
+	RequestedAt    time.Time      `json:"requested_at"`
+	ApprovedAt     *time.Time     `json:"approved_at"`
 }
 
 type SmsFraudFlag struct {
-	ID          uuid.UUID          `json:"id"`
-	TenantID    uuid.UUID          `json:"tenant_id"`
-	MessageID   pgtype.UUID        `json:"message_id"`
-	ApiKeyID    pgtype.UUID        `json:"api_key_id"`
-	SenderID    pgtype.UUID        `json:"sender_id"`
-	PhoneNumber *string            `json:"phone_number"`
-	IpAddress   *netip.Addr        `json:"ip_address"`
-	RiskScore   pgtype.Numeric     `json:"risk_score"`
-	Reason      string             `json:"reason"`
-	RuleName    *string            `json:"rule_name"`
-	AutoBlocked bool               `json:"auto_blocked"`
-	ReviewedBy  pgtype.UUID        `json:"reviewed_by"`
-	ReviewedAt  pgtype.Timestamptz `json:"reviewed_at"`
-	CreatedAt   time.Time          `json:"created_at"`
+	ID          uuid.UUID       `json:"id"`
+	TenantID    uuid.NullUUID   `json:"tenant_id"`
+	MessageID   uuid.NullUUID   `json:"message_id"`
+	ApiKeyID    uuid.NullUUID   `json:"api_key_id"`
+	SenderID    uuid.NullUUID   `json:"sender_id"`
+	PhoneNumber *string         `json:"phone_number"`
+	IpAddress   *netip.Addr     `json:"ip_address"`
+	RiskScore   decimal.Decimal `json:"risk_score"`
+	Reason      string          `json:"reason"`
+	RuleName    *string         `json:"rule_name"`
+	AutoBlocked bool            `json:"auto_blocked"`
+	ReviewedBy  uuid.NullUUID   `json:"reviewed_by"`
+	ReviewedAt  *time.Time      `json:"reviewed_at"`
+	CreatedAt   time.Time       `json:"created_at"`
 }
 
 type SmsRateCounter struct {
-	ID           uuid.UUID          `json:"id"`
-	TenantID     uuid.UUID          `json:"tenant_id"`
-	ApiKeyID     pgtype.UUID        `json:"api_key_id"`
-	SenderID     pgtype.UUID        `json:"sender_id"`
-	IpAddress    *netip.Addr        `json:"ip_address"`
-	PhoneNumber  *string            `json:"phone_number"`
-	Direction    DirectionType      `json:"direction"`
-	WindowStart  pgtype.Timestamptz `json:"window_start"`
-	WindowEnd    pgtype.Timestamptz `json:"window_end"`
-	MessageCount int32              `json:"message_count"`
-	SegmentCount int32              `json:"segment_count"`
-	CreatedAt    time.Time          `json:"created_at"`
+	ID           uuid.UUID     `json:"id"`
+	TenantID     uuid.NullUUID `json:"tenant_id"`
+	ApiKeyID     uuid.NullUUID `json:"api_key_id"`
+	SenderID     uuid.NullUUID `json:"sender_id"`
+	IpAddress    *netip.Addr   `json:"ip_address"`
+	PhoneNumber  *string       `json:"phone_number"`
+	Direction    DirectionType `json:"direction"`
+	WindowStart  time.Time     `json:"window_start"`
+	WindowEnd    time.Time     `json:"window_end"`
+	MessageCount int32         `json:"message_count"`
+	SegmentCount int32         `json:"segment_count"`
+	CreatedAt    time.Time     `json:"created_at"`
 }
 
 type SmsRoute struct {
-	ID              uuid.UUID   `json:"id"`
-	TenantGatewayID pgtype.UUID `json:"tenant_gateway_id"`
-	RouteType       RouteType   `json:"route_type"`
-	Priority        int32       `json:"priority"`
-	Disabled        bool        `json:"disabled"`
-	CreatedAt       time.Time   `json:"created_at"`
+	ID              uuid.UUID     `json:"id"`
+	TenantGatewayID uuid.NullUUID `json:"tenant_gateway_id"`
+	RouteType       RouteType     `json:"route_type"`
+	Priority        int32         `json:"priority"`
+	Disabled        bool          `json:"disabled"`
+	CreatedAt       time.Time     `json:"created_at"`
 }
 
 type SmsTemplate struct {
-	ID                  uuid.UUID `json:"id"`
-	TenantID            uuid.UUID `json:"tenant_id"`
-	Name                string    `json:"name"`
-	Template            string    `json:"template"`
-	Status              string    `json:"status"`
-	ExternalApprovalRef *string   `json:"external_approval_ref"`
-	CreatedAt           time.Time `json:"created_at"`
+	ID                  uuid.UUID     `json:"id"`
+	TenantID            uuid.NullUUID `json:"tenant_id"`
+	Name                string        `json:"name"`
+	Template            string        `json:"template"`
+	Status              string        `json:"status"`
+	ExternalApprovalRef *string       `json:"external_approval_ref"`
+	CreatedAt           time.Time     `json:"created_at"`
 }
 
 type SubscriptionPlan struct {
-	ID             uuid.UUID      `json:"id"`
-	Name           string         `json:"name"`
-	MonthlyFee     pgtype.Numeric `json:"monthly_fee"`
-	MonthlyCredits int32          `json:"monthly_credits"`
-	OverageRate    pgtype.Numeric `json:"overage_rate"`
+	ID             uuid.UUID           `json:"id"`
+	Name           string              `json:"name"`
+	MonthlyFee     decimal.Decimal     `json:"monthly_fee"`
+	MonthlyCredits int32               `json:"monthly_credits"`
+	OverageRate    decimal.NullDecimal `json:"overage_rate"`
 }
 
 type Tenant struct {
-	ID        uuid.UUID          `json:"id"`
-	Name      string             `json:"name"`
-	Domain    *string            `json:"domain"`
-	Type      *string            `json:"type"`
-	Status    string             `json:"status"`
-	CreatedAt time.Time          `json:"created_at"`
-	CreatedBy uuid.UUID          `json:"created_by"`
-	UpdatedAt time.Time          `json:"updated_at"`
-	UpdatedBy uuid.UUID          `json:"updated_by"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy uuid.UUID          `json:"deleted_by"`
+	ID        uuid.UUID     `json:"id"`
+	Name      string        `json:"name"`
+	Domain    *string       `json:"domain"`
+	Type      *string       `json:"type"`
+	Status    string        `json:"status"`
+	CreatedAt time.Time     `json:"created_at"`
+	CreatedBy uuid.NullUUID `json:"created_by"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+	DeletedAt *time.Time    `json:"deleted_at"`
+	DeletedBy uuid.NullUUID `json:"deleted_by"`
+}
+
+type TenantCredit struct {
+	TenantID         uuid.UUID `json:"tenant_id"`
+	AvailableCredits int64     `json:"available_credits"`
+	LastUpdatedAt    time.Time `json:"last_updated_at"`
 }
 
 type TenantGateway struct {
-	ID                uuid.UUID   `json:"id"`
-	TenantID          uuid.UUID   `json:"tenant_id"`
-	GatewayProviderID pgtype.UUID `json:"gateway_provider_id"`
-	Credentials       []byte      `json:"credentials"`
-	ApiBaseUrl        *string     `json:"api_base_url"`
-	IsActive          bool        `json:"is_active"`
-	SupportsInbound   bool        `json:"supports_inbound"`
-	CreatedAt         time.Time   `json:"created_at"`
+	ID                uuid.UUID     `json:"id"`
+	TenantID          uuid.NullUUID `json:"tenant_id"`
+	GatewayProviderID uuid.NullUUID `json:"gateway_provider_id"`
+	Credentials       []byte        `json:"credentials"`
+	ApiBaseUrl        *string       `json:"api_base_url"`
+	IsActive          bool          `json:"is_active"`
+	SupportsInbound   bool          `json:"supports_inbound"`
+	CreatedAt         time.Time     `json:"created_at"`
 }
 
 type UsageRecord struct {
-	ID         uuid.UUID          `json:"id"`
-	TenantID   uuid.UUID          `json:"tenant_id"`
-	MessageID  pgtype.UUID        `json:"message_id"`
-	Segments   int32              `json:"segments"`
-	UnitCost   pgtype.Numeric     `json:"unit_cost"`
-	RecordedAt pgtype.Timestamptz `json:"recorded_at"`
+	ID         uuid.UUID       `json:"id"`
+	TenantID   uuid.NullUUID   `json:"tenant_id"`
+	MessageID  uuid.NullUUID   `json:"message_id"`
+	Segments   int32           `json:"segments"`
+	UnitCost   decimal.Decimal `json:"unit_cost"`
+	RecordedAt time.Time       `json:"recorded_at"`
 }
 
 type UserAccount struct {
-	ID              uuid.UUID          `json:"id"`
-	TenantID        uuid.UUID          `json:"tenant_id"`
-	UserID          uuid.UUID          `json:"user_id"`
+	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.NullUUID `json:"tenant_id"`
+	UserID   uuid.UUID     `json:"user_id"`
 }
 
 type UserRole struct {
-	ID        uuid.UUID   `json:"id"`
-	UserID    uuid.UUID   `json:"user_id"`
-	RoleID    pgtype.UUID `json:"role_id"`
-	CreatedAt time.Time   `json:"created_at"`
-	CreatedBy uuid.UUID   `json:"created_by"`
+	ID        uuid.UUID     `json:"id"`
+	UserID    uuid.NullUUID `json:"user_id"`
+	RoleID    uuid.NullUUID `json:"role_id"`
+	CreatedAt time.Time     `json:"created_at"`
+	CreatedBy uuid.NullUUID `json:"created_by"`
 }
 
 type Webhook struct {
-	ID         uuid.UUID `json:"id"`
-	TenantID   uuid.UUID `json:"tenant_id"`
-	Url        string    `json:"url"`
-	Secret     *string   `json:"secret"`
-	EventTypes []string  `json:"event_types"`
-	Enabled    bool      `json:"enabled"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID         uuid.UUID     `json:"id"`
+	TenantID   uuid.NullUUID `json:"tenant_id"`
+	Url        string        `json:"url"`
+	Secret     *string       `json:"secret"`
+	EventTypes []string      `json:"event_types"`
+	Enabled    bool          `json:"enabled"`
+	CreatedAt  time.Time     `json:"created_at"`
 }
