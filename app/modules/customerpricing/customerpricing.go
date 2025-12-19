@@ -73,7 +73,7 @@ func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, re
 		Status:         record.Status,
 		EffectiveStart: record.EffectiveStart,
 		NumberSMS:      req.NumberSMS,
-		TotalPrice:     req.TotalPrice,
+		TotalPrice:     int32(totalPriceInt),
 	}, nil
 }
 

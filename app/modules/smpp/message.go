@@ -220,10 +220,13 @@ func (s *SMPPService) QueueMessage(ctx context.Context, msg *OutboundMessage) (s
 	}
 
 	// Produce to Kafka
+	fmt.Printf("Attempting to publish message %s to Kafka topic %s\n", msg.ID, utils.AppConfig.KafkaTopicSMS)
 	err = utils.ProduceMessage(ctx, utils.AppConfig.KafkaTopicSMS, []byte(key), msgBytes)
 	if err != nil {
+		fmt.Printf("ERROR: Failed to publish to Kafka: %v\n", err)
 		return "", fmt.Errorf("failed to queue message to Kafka: %w", err)
 	}
+	fmt.Printf("Successfully published message %s to Kafka\n", msg.ID)
 
 	// Return Message ID as reference (in Kafka we don't get a stream ID like Redis, but offset is internal)
 	// We can return the message ID itself
@@ -249,32 +252,35 @@ func (s *SMPPService) ProducerDLRHandler(ctx context.Context, dlr *DeliveryRepor
 
 
 // ConsumerDLRHandler is the handler that processes DLRs from Kafka (e.g., update DB)
+// ConsumerDLRHandler is the handler that processes DLRs from Kafka (e.g., update DB)
 func (s *SMPPService) ConsumerDLRHandler(ctx context.Context, dlr *DeliveryReport) error {
-	fmt.Printf("Processing DLR from Kafka: MessageID=%s, Status=%s\n", dlr.MessageID, dlr.Stat)
+	fmt.Printf("Processing DLR from Kafka: ExternalID=%s, Status=%s\n", dlr.MessageID, dlr.Stat)
+
+	// Lookup message by External ID (SMSC ID)
+	msg, err := s.msgRepo.GetByExternalMessageID(ctx, dlr.MessageID)
+	if err != nil {
+		fmt.Printf("Error finding message by external ID %s: %v\n", dlr.MessageID, err)
+		return err
+	}
+	if msg == nil {
+		fmt.Printf("Message with external ID %s not found (might be from previous run or unmapped)\n", dlr.MessageID)
+		return nil
+	}
 
 	status := mapDLRStatusToAppStatus(dlr.Stat)
 
-	// update message Status
-	if err := s.msgRepo.UpdateStatus(ctx, dlr.MessageID, status); err != nil {
-		fmt.Printf("Error updating message status: %v\n", err)
+	// update message Status using internal UUID
+	if err := s.msgRepo.UpdateStatus(ctx, msg.Id, status); err != nil {
+		fmt.Printf("Error updating message status for ID %s: %v\n", msg.Id, err)
 		return err 
 	}
 
-	msg, err := s.msgRepo.GetByID(ctx, dlr.MessageID)
-		if err != nil {
-			fmt.Printf("Error getting message : %v\n", err)
-			return err
-		}
-		if msg == nil {
-			fmt.Printf("Message not found: %s\n", dlr.MessageID)
-			return nil 
-		}
-
-		tenantUUID, err := uuid.Parse(msg.TenantId)
-		if err != nil {
-			fmt.Printf("Invalid tenant ID: %v\n", err)
-			return nil 
-		}
+	// We already have the message, so we can proceed with billing and webhooks
+	tenantUUID, err := uuid.Parse(msg.TenantId)
+	if err != nil {
+		fmt.Printf("Invalid tenant ID: %v\n", err)
+		return nil 
+	}
 
 	if status == "Delivered" {
 		// Deduct Credits
