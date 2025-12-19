@@ -99,15 +99,20 @@ func (w *Worker) processMessages(consumerName string) {
 	// getting reader
 	reader := utils.GetKafkaReader(w.config.KafkaTopicSMS, "sms-workers")
 
-	ctx := context.Background()
-	msg, err := reader.FetchMessage(ctx)
+	// Use w.ctx for fetching so we can return on shutdown
+	msg, err := reader.FetchMessage(w.ctx)
 	if err != nil {
-		fmt.Printf("Worker %d: Error fetching from Kafka: %v\n", w.id, err)
-		time.Sleep(time.Second)
+		if w.ctx.Err() == nil {
+			fmt.Printf("Worker %d: Error fetching from Kafka: %v\n", w.id, err)
+			time.Sleep(time.Second)
+		}
 		return
 	}
 
-	w.processMessage(reader, ctx, msg)
+	// Use w.ctx for SMS submission too (if shutting down, we probably want to abort sending)
+	// But we could use Background if we wanted to guarantee attempt.
+	// For now, adhering to existing logic but fixing call.
+	w.processMessage(reader, w.ctx, msg)
 }
 
 // processMessage processes a single message from Kafka
@@ -139,7 +144,13 @@ func (w *Worker) processMessage(reader *kafka.Reader, ctx context.Context, kMsg 
 
 	if result.Success {
 		fmt.Printf("Worker %d: Message %s submitted, SMSC ID: %s\n", w.id, msg.ID, result.MessageID)
-		// TODO: Update database with SMSC message ID
+		
+		// Update database with SMSC message ID
+		if err := w.smppService.msgRepo.UpdateExternalMessageID(ctx, msg.ID, result.MessageID); err != nil {
+			fmt.Printf("Worker %d: Failed to save SMSC ID for message %s: %v\n", w.id, msg.ID, err)
+			// Non-critical error? If this fails, DLR mapping will fail later. 
+			// We should probably log it as invalid but proceeding.
+		}
 	} else {
 		fmt.Printf("Worker %d: Message %s submission failed: %s\n", w.id, msg.ID, result.Error)
 	}
@@ -231,15 +242,20 @@ func (w *DLRWorker) run() {
 func (w *DLRWorker) processDLRs(consumerName string) {
 	reader := utils.GetKafkaReader(w.config.KafkaTopicDLR, "dlr-workers")
 
-	ctx := context.Background()
-	msg, err := reader.FetchMessage(ctx)
+	// Use w.ctx for fetching so we can return on shutdown
+	msg, err := reader.FetchMessage(w.ctx)
 	if err != nil {
-		fmt.Printf("DLR Worker %d: Error fetching from Kafka: %v\n", w.id, err)
-		time.Sleep(time.Second)
+		if w.ctx.Err() == nil {
+			fmt.Printf("DLR Worker %d: Error fetching from Kafka: %v\n", w.id, err)
+			time.Sleep(time.Second)
+		}
 		return
 	}
 
-	w.processDLR(reader, ctx, msg)
+	// Use a fresh context for processing to ensure DB updates finish even if shutdown starts
+	// This prevents "context canceled" errors during DB operations
+	processCtx := context.Background()
+	w.processDLR(reader, processCtx, msg)
 }
 
 // processDLR processes a single DLR
@@ -252,11 +268,13 @@ func (w *DLRWorker) processDLR(reader *kafka.Reader, ctx context.Context, kMsg k
 	}
 
 	if w.handler != nil {
-		if err := w.handler(w.ctx, &dlr); err != nil {
+		fmt.Printf("DLR Worker %d: Processing DLR with detached context\n", w.id)
+		if err := w.handler(ctx, &dlr); err != nil {
 			fmt.Printf("DLR Worker %d: Handler error: %v\n", w.id, err)
 		}
 	}
 
+	// Commit with the processing context
 	reader.CommitMessages(ctx, kMsg)
 }
 

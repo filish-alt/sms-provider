@@ -40,7 +40,7 @@ func (h *customerPricingHandler) CreateCustomerPricing(c *gin.Context) {
 		return
 	}
 
-	tenantID := c.Param("tenantId")
+	tenantID := c.GetString("tenant_id")
 	if tenantID == "" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 	}

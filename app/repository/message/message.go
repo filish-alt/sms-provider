@@ -119,6 +119,8 @@ func (r *MessageRepository) UpdateExternalMessageID(ctx context.Context, id, ext
 	return err
 }
 
+
+
 // GetByExternalMessageID retrieves a message by its external (SMSC) message ID
 func (r *MessageRepository) GetByExternalMessageID(ctx context.Context, externalID string) (*model.Messages, error) {
 	query := `

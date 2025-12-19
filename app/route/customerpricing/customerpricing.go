@@ -16,7 +16,7 @@ func InitRoute(api *gin.RouterGroup, customerPricingHandler handler.CustomerPric
 		{
 			Method:  http.MethodPost,
 			Handler: customerPricingHandler.CreateCustomerPricing,
-			Path:    "tenant/:tenantId",
+			Path:    "",
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthrizationMiddleware(),
 			},

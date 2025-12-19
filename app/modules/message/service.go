@@ -37,12 +37,15 @@ func NewService(repo *repositoryMessage.MessageRepository,customerCredit  reposi
 
 // SendMessage sends a single SMS message
 func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, req *dto.SendMessageRequest) (*dto.SendMessageResponse, error) {
+	fmt.Printf("[SendMessage] Starting - TenantID: %s, To: %s\n", tenantID, req.ToNumber)
 	// Generate message ID
 	msgID := uuid.New().String()
+	fmt.Printf("[SendMessage] Generated MessageID: %s\n", msgID)
 
 	// Detect encoding and calculate segments
 	encoding := smpp.DetectEncoding(req.Body)
 	segments := smpp.CalculateSegments(req.Body, encoding)
+	fmt.Printf("[SendMessage] Encoding: %v, Segments: %d\n", encoding, segments)
 
 	// BILLING: Check Balance (No Deduction)
 	tenantUUID, err := uuid.Parse(tenantID)
@@ -76,14 +79,18 @@ func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, re
 	}
 
 	// Save to database
+	fmt.Printf("[SendMessage] Saving to database...\n")
 	if err := s.repo.Create(ctx, msg); err != nil {
+		fmt.Printf("[SendMessage] ERROR: Failed to save to DB: %v\n", err)
 		return &dto.SendMessageResponse{
 			Success: false,
 			Error:   fmt.Sprintf("Failed to create message: %v", err),
 		}, err
 	}
+	fmt.Printf("[SendMessage] Saved to database successfully\n")
 
 	// Queue message for SMPP delivery
+	fmt.Printf("[SendMessage] Creating outbound message for Kafka...\n")
 	outboundMsg := &smpp.OutboundMessage{
 		ID:          msgID,
 		TenantID:    tenantID,
@@ -95,7 +102,9 @@ func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, re
 		CreatedAt:   time.Now(),
 	}
 
+	fmt.Printf("[SendMessage] Calling QueueMessage...\n")
 	_, err = s.smppService.QueueMessage(ctx, outboundMsg)
+	fmt.Printf("[SendMessage] QueueMessage returned, err=%v\n", err)
 	if err != nil {
 		// Update status to failed
 		s.repo.UpdateStatus(ctx, msgID, "Failed")
