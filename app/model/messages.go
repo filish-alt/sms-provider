@@ -3,25 +3,26 @@
 package model
 
 import (
+	"database/sql"
 	"time"
 )
 
 // Messages represents the messages table
 type Messages struct {
-	Id                string     `json:"id" db:"column:id;type:uuid;not null"`
-	TenantId          string     `json:"tenant_id" db:"column:tenant_id;type:uuid"`
-	BatchId           *string    `json:"batch_id,omitempty" db:"column:batch_id;type:uuid"`
-	ApiKeyId          *string    `json:"api_key_id,omitempty" db:"column:api_key_id;type:uuid"`
-	SenderId          *string    `json:"sender_id,omitempty" db:"column:sender_id;type:uuid"`
-	ToNumber          string     `json:"to_number" db:"column:to_number;not null"`
-	Body              string     `json:"body" db:"column:body"`
-	Segments          int32      `json:"segments" db:"column:segments;not null"`
-	TotalPrice        float64    `json:"total_price" db:"column:total_price"`
-	GatewayRouteId    *string    `json:"gateway_route_id,omitempty" db:"column:gateway_route_id;type:uuid"`
-	Status            string     `json:"status" db:"column:status;not null"`
-	ExternalMessageId *string    `json:"external_message_id,omitempty" db:"column:external_message_id"`
-	CreatedAt         time.Time  `json:"created_at" db:"column:created_at;not null"`
-	Direction         string     `json:"direction" db:"column:direction;not null"`
+	Id                              string         `json:"id" db:"column:id;type:uuid;not null"`
+	TenantId                        string         `json:"tenant_id" db:"column:tenant_id;type:uuid"`
+	BatchId                         sql.NullString `json:"batch_id,omitempty" db:"column:batch_id;type:uuid"`
+	ApiKeyId                        sql.NullString `json:"api_key_id,omitempty" db:"column:api_key_id;type:uuid"`
+	SenderId                        sql.NullString `json:"sender_id,omitempty" db:"column:sender_id;type:uuid"`
+	ToNumber                        string         `json:"to_number" db:"column:to_number;not null"`
+	Body                            string         `json:"body" db:"column:body"`
+	Segments                        int32          `json:"segments" db:"column:segments;not null"`
+	TotalPrice                      float64        `json:"total_price" db:"column:total_price"`
+	GatewayRouteId                  sql.NullString `json:"gateway_route_id,omitempty" db:"column:gateway_route_id;type:uuid"`
+	Status                          string         `json:"status" db:"column:status;not null"`
+	ExternalMessageId               sql.NullString `json:"external_message_id,omitempty" db:"column:external_message_id"`
+	CreatedAt                       time.Time `json:"created_at" db:"column:created_at;not null"`
+	Direction                       string    `json:"direction" db:"column:direction;not null"`
 }
 
 // TableName returns the table name for Messages
