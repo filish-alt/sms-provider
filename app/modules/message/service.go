@@ -69,7 +69,7 @@ func (s *Service) SendMessage(ctx context.Context, tenantID, apiKeyID string, re
 	msg := &model.Messages{
 		Id:        msgID,
 		TenantId:  tenantID,
-		ApiKeyId:  apiKeyID,
+		ApiKeyId:  utils.StringToNull(apiKeyID),
 		ToNumber:  req.ToNumber,
 		Body:      req.Body,
 		Segments:  int32(segments),
@@ -184,7 +184,7 @@ func (s *Service) GetMessage(ctx context.Context, tenantID, messageID string) (*
 		Segments:          msg.Segments,
 		TotalPrice:        msg.TotalPrice,
 		Status:            msg.Status,
-		ExternalMessageID: msg.ExternalMessageId,
+		ExternalMessageID: msg.ExternalMessageId.String,
 		Direction:         msg.Direction,
 		CreatedAt:         msg.CreatedAt,
 	}, nil
@@ -230,7 +230,7 @@ func (s *Service) ListMessages(ctx context.Context, tenantID string, req *dto.Me
 			Segments:          msg.Segments,
 			TotalPrice:        msg.TotalPrice,
 			Status:            msg.Status,
-			ExternalMessageID: msg.ExternalMessageId,
+			ExternalMessageID: msg.ExternalMessageId.String,
 			Direction:         msg.Direction,
 			CreatedAt:         msg.CreatedAt,
 		}
@@ -263,6 +263,6 @@ func (s *Service) GetMessageStatus(ctx context.Context, tenantID, messageID stri
 	return &dto.MessageStatusResponse{
 		ID:                msg.Id,
 		Status:            msg.Status,
-		ExternalMessageID: msg.ExternalMessageId,
+		ExternalMessageID: msg.ExternalMessageId.String,
 	}, nil
 }
