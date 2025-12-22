@@ -2,20 +2,21 @@ package main
 
 import (
 	"cheche-sms-api/initiator"
+	"cheche-sms-api/logger"
+	"cheche-sms-api/modules/smpp"
 	repoBilling "cheche-sms-api/repository/billing"
 	repoCustomerPricing "cheche-sms-api/repository/customer_pricing"
 	repoMessage "cheche-sms-api/repository/message"
 	repoWebhook "cheche-sms-api/repository/webhook"
 	"cheche-sms-api/utils"
-	"cheche-sms-api/modules/smpp"
 
+	"context"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-	"context"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -51,6 +52,11 @@ func main() {
 
 	// Load Config
 	cfg := utils.LoadConfig()
+
+		// Initialize application dependencies
+	if err := logger.Init(); err != nil{
+       log.Fatalf("failed to initialize logger: %v", err)
+	}
 
 	// Initialize Database
 	utils.InitDB()
