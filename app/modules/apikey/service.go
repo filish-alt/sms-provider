@@ -3,6 +3,8 @@ package apikey
 import (
 	"cheche-sms-api/db"
 	"cheche-sms-api/dto"
+	"cheche-sms-api/errors"
+	"cheche-sms-api/logger"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/repository"
 	"cheche-sms-api/utils"
@@ -27,7 +29,11 @@ func NewService(repo repository.ApiKey) modules.Apikey {
 func (s *Service) CreateApiKey(ctx context.Context, tenantID, userID, description string) (*dto.CreateApiKeyResponse, error) {
 	rawKey, err := generateSecureKey()
 	if err != nil {
-		return nil, fmt.Errorf("failed to generate key: %w", err)
+		generateErr := errors.ErrInternalServerError.Wrap(err, "failed to generate api key")
+		logger.LogError(generateErr, map[string]any{
+			"error": "failed to generate api key",
+		})
+		return nil, err
 	}
 
 	hashedKey := hashKey(rawKey)
@@ -36,12 +42,21 @@ func (s *Service) CreateApiKey(ctx context.Context, tenantID, userID, descriptio
 	// Convert IDs to UUID
 	tid, err := uuid.Parse(tenantID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tenant id: %w", err)
+		err := errors.ErrBadRequest.Wrap(err, "invalid tenant id")
+		logger.LogError(err, map[string]any{
+			"tenant-id": tenantID,
+		})
+		return nil, err
+
 	}
 
 	uid, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid user id: %w", err)
+		err := errors.ErrBadRequest.Wrap(err, "invalid user id")
+		logger.LogError(err, map[string]any{
+			"user-id": userID,
+		})
+		return nil, err
 	}
 
 	newID := uuid.New()
@@ -59,7 +74,12 @@ func (s *Service) CreateApiKey(ctx context.Context, tenantID, userID, descriptio
 
 	key, err := s.repo.Create(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("db error: %w", err)
+		err := errors.ErrUnableToCreate.Wrap(err, "unable to create api key")
+		logger.LogError(err, map[string]any{
+			"Error": "Unable to create api key",
+		})
+		return nil, err
+
 	}
 
 	return &dto.CreateApiKeyResponse{
@@ -77,7 +97,11 @@ func (s *Service) CreateApiKey(ctx context.Context, tenantID, userID, descriptio
 func (s *Service) ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKeyResponse, error) {
 	tid, err := uuid.Parse(tenantID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tenant id: %w", err)
+		err := errors.ErrBadRequest.Wrap(err, "invalid tenant id")
+		logger.LogError(err, map[string]any{
+			"tenant-id": tenantID,
+		})
+		return nil, err
 	}
 
 	keys, err := s.repo.ListByTenant(ctx, utils.UuidToNull(tid))
@@ -104,27 +128,43 @@ func (s *Service) ListApiKeys(ctx context.Context, tenantID string) ([]dto.ApiKe
 func (s *Service) RevokeApiKey(ctx context.Context, id, tenantID, userID string) error {
 	kid, err := uuid.Parse(id)
 	if err != nil {
-		return fmt.Errorf("invalid key id")
+		err := errors.ErrBadRequest.Wrap(err, "invalid id")
+		logger.LogError(err, map[string]any{
+			"id": id,
+		})
+		return err
 	}
 
 	uid, err := uuid.Parse(userID)
 	if err != nil {
-		return fmt.Errorf("invalid user id")
+		err := errors.ErrBadRequest.Wrap(err, "invalid user id")
+		logger.LogError(err, map[string]any{
+			"user-id": userID,
+		})
+		return err
 	}
 
 	// Verify ownership
 	key, err := s.repo.GetByID(ctx, kid)
 	if err != nil {
-		return err
+		error := errors.ErrInternalServerError.Wrap(err, "api key not found")
+		logger.LogError(error, map[string]any{
+			"function": "Revoke api key",
+		})
+		return error
 	}
 
 	currentTenantID := key.TenantID.UUID.String()
 	if currentTenantID != tenantID {
-		return fmt.Errorf("api key not found")
+		wrappedErr := errors.ErrInternalServerError.Wrap(err, "api key not found")
+		logger.LogError(wrappedErr, map[string]any{
+			"function": "Revoke api key",
+		})
+		return wrappedErr
 	}
 
 	// Revoke
-	now:=time.Now()
+	now := time.Now()
 	params := db.RevokeApiKeyParams{
 		RevokedAt: &now,
 		DeletedBy: utils.UuidToNull(uid),
@@ -147,6 +187,10 @@ func (s *Service) ValidateApiKey(ctx context.Context, rawKey string) (string, st
 	}
 
 	if key.ExpiresAt != nil && key.ExpiresAt.Before(time.Now()) {
+		err := errors.ErrAcessError.New("api key expired")
+		logger.LogError(err, map[string]any{
+			"function": "ValidateApiKey",
+		})
 		return "", "", fmt.Errorf("api key expired")
 	}
 

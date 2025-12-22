@@ -3,10 +3,11 @@ package billing
 import (
 	"cheche-sms-api/db"
 	"cheche-sms-api/dto"
+	"cheche-sms-api/errors"
+	"cheche-sms-api/logger"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/repository"
 	"encoding/json"
-	"fmt"
 
 	"context"
 
@@ -26,6 +27,11 @@ func NewService(billingRepo repository.Billing) modules.Billing {
 func (s *Service) ListPackages(ctx context.Context) ([]dto.PricingTierResponse, error) {
 	tiers, err := s.billingRepo.ListPricingTiers(ctx)
 	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to fetch pricing tiers")
+		logger.LogError(err, map[string]any{
+			"function": "ListPackages",
+			"Error":    "Unable to fetch pricing tiers",
+		})
 		return nil, err
 	}
 
@@ -47,7 +53,12 @@ func (s *Service) ListPackages(ctx context.Context) ([]dto.PricingTierResponse, 
 func (s *Service) GetByPricingTierID(ctx context.Context, id string) (*dto.PricingTierResponse, error) {
 	pid, err := uuid.Parse(id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid key id")
+		err := errors.ErrBadRequest.Wrap(err, "invalid id")
+		logger.LogError(err, map[string]any{
+			"id":    id,
+			"error": "invalid id",
+		})
+		return nil, err
 	}
 	row, err := s.billingRepo.GetPricingTierByID(ctx, pid)
 	if err != nil {
@@ -76,6 +87,11 @@ func (s *Service) CreatePricingTier(ctx context.Context, input dto.PricingTierRe
 		Features:       featuresBytes,
 	})
 	if err != nil {
+		err := errors.ErrUnableToCreate.Wrap(err, "unable to create pricing tier")
+		logger.LogError(err, map[string]any{
+			"function": "CreatePricingTier",
+			"Error":    "Unable to create pricing tier",
+		})
 		return &dto.PricingTierResponse{}, err
 	}
 	return &dto.PricingTierResponse{
@@ -111,6 +127,11 @@ func (s *Service) UpdatePricingTier(
 		Features:       featuresBytes,
 	})
 	if err != nil {
+		err := errors.ErrUnableToUpdate.Wrap(err, "unable to update pricing tier")
+		logger.LogError(err, map[string]any{
+			"function": "UpdatePricingTier",
+			"Error":    "Unable to update pricing tier",
+		})
 		return nil, err
 	}
 	return &dto.PricingTierResponse{
@@ -126,7 +147,11 @@ func (s *Service) UpdatePricingTier(
 func (s *Service) DeletePricingTier(ctx context.Context, id string) error {
 	pid, err := uuid.Parse(id)
 	if err != nil {
-		return fmt.Errorf("invalid tenant id: %w", err)
+		err := errors.ErrBadRequest.Wrap(err, "invalid tenant id")
+		logger.LogError(err, map[string]any{
+			"id": id,
+		})
+		return err
 	}
 	return s.billingRepo.DeletePricingTier(ctx, pid)
 }

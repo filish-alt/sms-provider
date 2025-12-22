@@ -136,7 +136,7 @@ func (a *authMiddleware) ApiKeyAuth() gin.HandlerFunc {
 		apiKey := ""
 
 		if authHeader != "" {
-			// Expecting "Bearer sk_live_..."
+	
 			parts := strings.Split(authHeader, " ")
 			if len(parts) == 2 {
 				apiKey = parts[1]

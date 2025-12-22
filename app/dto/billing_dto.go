@@ -67,7 +67,7 @@ type PricingTierResponse struct {
 	MinVolume      *int32          `json:"min_volume"`
 	MaxVolume      *int32          `json:"max_volume"`
 	RatePerSegment decimal.Decimal `json:"rate_per_segment"`
-	Features       json.RawMessage `json:"features"`
+	Features       json.RawMessage `json:"features" swaggerignore:"true"`
 }
 
 type UpdatePricingTierInput struct {

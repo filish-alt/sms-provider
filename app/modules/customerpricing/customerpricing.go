@@ -3,6 +3,8 @@ package customerpricing
 import (
 	"cheche-sms-api/db"
 	"cheche-sms-api/dto"
+	"cheche-sms-api/errors"
+	"cheche-sms-api/logger"
 	"cheche-sms-api/modules"
 	"cheche-sms-api/repository"
 	"cheche-sms-api/utils"
@@ -29,11 +31,20 @@ func NewService(customerPricingRepo repository.CustomerPricing, billingRepo repo
 func (s *Service) CreateCustomerPricing(ctx context.Context, tenantID string, req *dto.CustomerPricingRequest) (*dto.CustomerPricingResponse, error) {
 	tenantUuid, err := uuid.Parse(tenantID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tenant id")
+		err := errors.ErrBadRequest.Wrap(err, "invalid tenant id")
+		logger.LogError(err, map[string]any{
+			"tenant-id": tenantID,
+			"error":     "invalid tenant id",
+		})
+		return nil, err
 	}
 
 	price, err := s.billingRepo.GetPricingTierByID(ctx, req.PricingTierID)
 	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to fetch pricing tier")
+		logger.LogError(err, map[string]any{
+			"function":  "CreateCustomerPricing",
+		})
 		return nil, fmt.Errorf("pricing tier not found")
 	}
 
@@ -85,6 +96,10 @@ func (s *Service) GetCustomerPricingByID(ctx context.Context, id string) (*dto.C
 
 	row, err := s.customerPricingRepo.GetCustomerPricingByID(ctx, cpId)
 	if err != nil {
+		err := errors.ErrUnableToGet.Wrap(err, "unable to fetch customer pricing")
+		logger.LogError(err, map[string]any{
+			"function": "GetCustomerPricingByID",
+		})
 		return &dto.CustomerPricingResponse{}, err
 	}
 	return &dto.CustomerPricingResponse{
